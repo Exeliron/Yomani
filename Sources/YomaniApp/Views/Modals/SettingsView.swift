@@ -1,0 +1,235 @@
+import SwiftUI
+import AppKit
+import YomaniCore
+
+public struct SettingsView: View {
+    @Bindable var appState: AppState
+
+    @State private var apiKeyDraft: String = ""
+    @State private var keySavedMessage: String?
+
+    public init(appState: AppState) {
+        self.appState = appState
+    }
+
+    public var body: some View {
+        TabView {
+            vaultAndAppearanceTab
+                .tabItem { Label("General", systemImage: "book.pages") }
+
+            writingGoalAndRemindersTab
+                .tabItem { Label("750w & Habits", systemImage: "flame") }
+
+            privacyAndSecurityTab
+                .tabItem { Label("Privacy & Lock", systemImage: "lock.shield") }
+
+            byoAITab
+                .tabItem { Label("Opt-In AI", systemImage: "sparkles") }
+        }
+        .padding(16)
+        .onChange(of: appState.settings) { _, _ in
+            appState.persistSettings()
+        }
+    }
+
+    private var vaultAndAppearanceTab: some View {
+        Form {
+            Section("Markdown Vault (iCloud Drive / Google Drive / Local)") {
+                HStack {
+                    Text(appState.vaultDisplayPath.isEmpty ? "No vault selected" : appState.vaultDisplayPath)
+                        .font(.system(size: 12, design: .monospaced))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer()
+                    Button("Change Folder…") {
+                        pickVaultFolder()
+                    }
+                    Button("Reveal in Finder") {
+                        if let url = appState.vaultManager.vaultURL {
+                            NSWorkspace.shared.activateFileViewerSelecting([url])
+                        }
+                    }
+                }
+            }
+
+            Section("Theme & Editorial Typography") {
+                Picker("Theme", selection: $appState.settings.themeMode) {
+                    ForEach(YomaniThemeMode.allCases, id: \.self) { mode in
+                        Text(mode.displayName).tag(mode)
+                    }
+                }
+                Picker("Font Family", selection: $appState.settings.fontFamily) {
+                    ForEach(EditorFontFamily.allCases, id: \.self) { family in
+                        Text(family.displayName).tag(family)
+                    }
+                }
+                Slider(value: $appState.settings.fontSize, in: 13...22, step: 0.5) {
+                    Text("Font Size (\(String(format: "%.1f", appState.settings.fontSize)) pt)")
+                }
+                Slider(value: $appState.settings.maxEditorWidth, in: 580...900, step: 20) {
+                    Text("Paper Width (\(Int(appState.settings.maxEditorWidth)) px)")
+                }
+                Toggle("Typewriter Scrolling (Keep Active Line Centered)", isOn: $appState.settings.typewriterScrolling)
+            }
+
+            Section("Automatic Metadata & Context") {
+                Toggle("Auto-Capture Location (CoreLocation)", isOn: $appState.settings.autoCaptureLocation)
+                Toggle("Auto-Capture Local Weather (Open-Meteo)", isOn: $appState.settings.autoCaptureWeather)
+                Toggle("Use Fahrenheit (°F)", isOn: $appState.settings.useFahrenheit)
+                Toggle("Auto-Capture Now Playing Music (Apple Music / Spotify)", isOn: $appState.settings.autoCaptureMusic)
+                Toggle("Show Calendar Events in Context Drawer", isOn: $appState.settings.showCalendarContext)
+                Toggle("Show Daily Photos in Context Drawer", isOn: $appState.settings.showPhotosContext)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var writingGoalAndRemindersTab: some View {
+        Form {
+            Section("750-Word Daily Goal (Primary Journal)") {
+                Stepper(
+                    "Daily Word Goal: \(appState.settings.dailyWordGoal) words",
+                    value: $appState.settings.dailyWordGoal,
+                    in: 100...3000,
+                    step: 50
+                )
+                Picker("End-of-Day Late-Night Cutoff", selection: $appState.settings.endOfDayCutoffHour) {
+                    Text("Midnight (00:00)").tag(0)
+                    Text("01:00 AM").tag(1)
+                    Text("02:00 AM").tag(2)
+                    Text("03:00 AM (Recommended)").tag(3)
+                    Text("04:00 AM").tag(4)
+                }
+                Stepper(
+                    "Forgiving Streak Rest Days / Week: \(appState.settings.forgivingRestDaysPerWeek)",
+                    value: $appState.settings.forgivingRestDaysPerWeek,
+                    in: 0...2
+                )
+                Toggle("Play Subtle Chime When Crossing 750 Words", isOn: $appState.settings.playMilestoneChime)
+            }
+
+            Section("Smart Evening Nudge Notification") {
+                Toggle("Remind me in the evening if under 750 words", isOn: $appState.settings.eveningNudgeEnabled)
+                if appState.settings.eveningNudgeEnabled {
+                    HStack {
+                        Picker("Hour", selection: $appState.settings.eveningNudgeHour) {
+                            ForEach(17...23, id: \.self) { h in
+                                Text(String(format: "%02d:00", h)).tag(h)
+                            }
+                        }
+                        Picker("Minute", selection: $appState.settings.eveningNudgeMinute) {
+                            Text("00").tag(0)
+                            Text("15").tag(15)
+                            Text("30").tag(30)
+                            Text("45").tag(45)
+                        }
+                    }
+                    Text("Automatically suppressed as soon as you reach your daily word goal.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Section("Guided Weekly Review") {
+                Picker("Weekly Review Day", selection: $appState.settings.weeklyReviewWeekday) {
+                    Text("Saturday (Sun–Sat Week)").tag(7)
+                    Text("Friday").tag(6)
+                    Text("Sunday").tag(1)
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var privacyAndSecurityTab: some View {
+        Form {
+            Section("App Lock (Touch ID / Apple Watch / macOS Password)") {
+                Toggle("Enable App Lock", isOn: $appState.settings.appLockEnabled)
+                Picker("Auto-Lock Timeout", selection: $appState.settings.autoLockTimeout) {
+                    ForEach(AutoLockTimeout.allCases, id: \.self) { timeout in
+                        Text(timeout.displayName).tag(timeout)
+                    }
+                }
+                .disabled(!appState.settings.appLockEnabled)
+                Toggle("Blur Journal in Mission Control & App Switcher", isOn: $appState.settings.blurInAppSwitcher)
+                    .disabled(!appState.settings.appLockEnabled)
+            }
+
+            Section("Storage Privacy Model") {
+                Text("Your entries are stored as plain, human-readable Markdown files inside your chosen vault folder so they remain yours forever. Disk encryption is provided by macOS FileVault, and your BYO AI API keys live exclusively in macOS Keychain.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var byoAITab: some View {
+        Form {
+            Section("Bring-Your-Own API Key (Stored in macOS Keychain)") {
+                Picker("AI Provider", selection: $appState.settings.aiProvider) {
+                    ForEach(AIProviderKind.allCases, id: \.self) { provider in
+                        Text(provider.displayName).tag(provider)
+                    }
+                }
+                .onChange(of: appState.settings.aiProvider) { _, newProvider in
+                    apiKeyDraft = KeychainStore.loadAPIKey(for: newProvider) ?? ""
+                    keySavedMessage = nil
+                }
+
+                SecureField("Paste \(appState.settings.aiProvider.displayName) API Key…", text: $apiKeyDraft)
+                TextField(
+                    "Model Override (default: \(appState.settings.aiProvider.defaultModel))",
+                    text: $appState.settings.aiModelOverride
+                )
+
+                HStack {
+                    Button("Save Key to Keychain") {
+                        do {
+                            try KeychainStore.saveAPIKey(apiKeyDraft, for: appState.settings.aiProvider)
+                            keySavedMessage = apiKeyDraft.isEmpty ? "Key removed." : "Saved securely to macOS Keychain."
+                        } catch {
+                            keySavedMessage = "Keychain error: \(error.localizedDescription)"
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+
+                    if KeychainStore.hasAPIKey(for: appState.settings.aiProvider) {
+                        Button("Remove Key", role: .destructive) {
+                            KeychainStore.deleteAPIKey(for: appState.settings.aiProvider)
+                            apiKeyDraft = ""
+                            keySavedMessage = "Key removed."
+                        }
+                    }
+
+                    if let msg = keySavedMessage {
+                        Text(msg).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+
+            Section("Per-Journal AI Privacy Controls") {
+                ForEach(appState.journals) { journal in
+                    Toggle("Allow Opt-In AI on “\(journal.name)”", isOn: Binding(
+                        get: { journal.aiAllowed },
+                        set: { _ in appState.toggleJournalAIAllowed(journal.id) }
+                    ))
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear {
+            apiKeyDraft = KeychainStore.loadAPIKey(for: appState.settings.aiProvider) ?? ""
+        }
+    }
+
+    private func pickVaultFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        if panel.runModal() == .OK, let url = panel.url {
+            appState.selectVaultFolder(url)
+        }
+    }
+}

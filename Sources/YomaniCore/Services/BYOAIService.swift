@@ -1,0 +1,246 @@
+import Foundation
+
+public enum BYOAIError: Error, LocalizedError, Sendable {
+    case missingAPIKey(AIProviderKind)
+    case aiDisabledForJournal
+    case emptyContent
+    case networkFailure(String)
+    case invalidResponse
+
+    public var errorDescription: String? {
+        switch self {
+        case .missingAPIKey(let provider):
+            return "No API key configured for \(provider.displayName). Add your key in Settings → AI."
+        case .aiDisabledForJournal:
+            return "AI reflection is disabled for this journal. Enable 'Allow AI' on the journal to use opt-in reflection."
+        case .emptyContent:
+            return "Write a few sentences first before asking for reflection."
+        case .networkFailure(let message):
+            return "AI request failed: \(message)"
+        case .invalidResponse:
+            return "Could not parse the AI provider's response."
+        }
+    }
+}
+
+public struct TitleAndTagsSuggestion: Sendable {
+    public let title: String
+    public let tags: [String]
+}
+
+/// Strictly opt-in Bring-Your-Own-Key HTTPS client supporting Anthropic Claude, OpenAI, and Google Gemini.
+/// Never executes in the background; only called upon explicit user action.
+public enum BYOAIService {
+    public static func goDeeperPrompts(
+        entryBody: String,
+        provider: AIProviderKind,
+        modelOverride: String = ""
+    ) async throws -> [String] {
+        let trimmed = entryBody.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw BYOAIError.emptyContent }
+
+        let systemPrompt = """
+        You are a calm, respectful, non-preachy journaling companion.
+        Read the user's journal entry and propose exactly 3 thoughtful, grounded follow-up questions
+        that help them explore their own thoughts more deeply (for reaching their 750-word reflection).
+        Match the language of the entry (e.g., respond in Hebrew if written in Hebrew, English if English).
+        Output ONLY the 3 questions, one per line, without numbering or preamble.
+        """
+        let response = try await sendPrompt(
+            system: systemPrompt,
+            user: trimmed,
+            provider: provider,
+            modelOverride: modelOverride
+        )
+        let lines = response
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " -•0123456789.)\t")) }
+            .filter { !$0.isEmpty }
+        return Array(lines.prefix(3))
+    }
+
+    public static func reflectionSummary(
+        entries: [JournalEntry],
+        rangeLabel: String,
+        provider: AIProviderKind,
+        modelOverride: String = ""
+    ) async throws -> String {
+        let combined = entries
+            .sorted { $0.day < $1.day }
+            .map { "[\($0.day.isoString)] \($0.displayTitle)\n\($0.body)" }
+            .joined(separator: "\n\n---\n\n")
+        guard !combined.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw BYOAIError.emptyContent
+        }
+
+        let systemPrompt = """
+        You are a warm, incisive editorial reflection assistant summarizing a user's private journal entries for \(rangeLabel).
+        Match the primary language of the entries. Provide a concise Markdown summary with 4 brief sections:
+        1. **Key Themes**
+        2. **Bright Moments & Wins**
+        3. **Recurring Tensions or Drains**
+        4. **One Question to Carry Forward**
+        Keep it grounded strictly in what the user actually wrote. No therapy-speak or fluff.
+        """
+        return try await sendPrompt(
+            system: systemPrompt,
+            user: String(combined.prefix(24_000)),
+            provider: provider,
+            modelOverride: modelOverride
+        )
+    }
+
+    public static func suggestTitleAndTags(
+        entryBody: String,
+        existingTags: [String],
+        provider: AIProviderKind,
+        modelOverride: String = ""
+    ) async throws -> TitleAndTagsSuggestion {
+        let trimmed = entryBody.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw BYOAIError.emptyContent }
+
+        let vocab = existingTags.prefix(40).joined(separator: ", ")
+        let systemPrompt = """
+        Suggest a short editorial title (3-7 words) and 2 to 4 lowercase single-word or hyphenated tags for this journal entry.
+        Prefer reusing relevant tags from the user's vocabulary when appropriate: [\(vocab)].
+        Match the language of the entry for the title.
+        Respond strictly in JSON: {"title": "...", "tags": ["tag1", "tag2"]}
+        """
+        let raw = try await sendPrompt(
+            system: systemPrompt,
+            user: String(trimmed.prefix(8_000)),
+            provider: provider,
+            modelOverride: modelOverride
+        )
+
+        if let start = raw.firstIndex(of: "{"),
+           let end = raw.lastIndex(of: "}"),
+           let data = String(raw[start...end]).data(using: .utf8),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            let title = (obj["title"] as? String) ?? ""
+            let tags = (obj["tags"] as? [String]) ?? []
+            return TitleAndTagsSuggestion(
+                title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+                tags: tags.map { $0.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "# ")) }
+                    .filter { !$0.isEmpty }
+            )
+        }
+        throw BYOAIError.invalidResponse
+    }
+
+    // MARK: - Provider Dispatch
+
+    private static func sendPrompt(
+        system: String,
+        user: String,
+        provider: AIProviderKind,
+        modelOverride: String
+    ) async throws -> String {
+        guard let apiKey = KeychainStore.loadAPIKey(for: provider) else {
+            throw BYOAIError.missingAPIKey(provider)
+        }
+        let model = modelOverride.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? provider.defaultModel
+            : modelOverride.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        switch provider {
+        case .claude:
+            return try await callClaude(apiKey: apiKey, model: model, system: system, user: user)
+        case .openAI:
+            return try await callOpenAI(apiKey: apiKey, model: model, system: system, user: user)
+        case .gemini:
+            return try await callGemini(apiKey: apiKey, model: model, system: system, user: user)
+        }
+    }
+
+    private static func callClaude(apiKey: String, model: String, system: String, user: String) async throws -> String {
+        let url = URL(string: "https://api.anthropic.com/v1/messages")!
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 45
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        req.setValue(apiKey, forHTTPHeaderField: "x-api-key")
+        req.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
+
+        let payload: [String: Any] = [
+            "model": model,
+            "max_tokens": 1024,
+            "system": system,
+            "messages": [["role": "user", "content": user]]
+        ]
+        req.httpBody = try JSONSerialization.data(withJSONObject: payload)
+
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        try validateHTTP(resp, data: data)
+        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let content = json["content"] as? [[String: Any]],
+           let text = content.first?["text"] as? String {
+            return text
+        }
+        throw BYOAIError.invalidResponse
+    }
+
+    private static func callOpenAI(apiKey: String, model: String, system: String, user: String) async throws -> String {
+        let url = URL(string: "https://api.openai.com/v1/chat/completions")!
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 45
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+
+        let payload: [String: Any] = [
+            "model": model,
+            "messages": [
+                ["role": "system", "content": system],
+                ["role": "user", "content": user]
+            ]
+        ]
+        req.httpBody = try JSONSerialization.data(withJSONObject: payload)
+
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        try validateHTTP(resp, data: data)
+        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let choices = json["choices"] as? [[String: Any]],
+           let message = choices.first?["message"] as? [String: Any],
+           let text = message["content"] as? String {
+            return text
+        }
+        throw BYOAIError.invalidResponse
+    }
+
+    private static func callGemini(apiKey: String, model: String, system: String, user: String) async throws -> String {
+        let encodedModel = model.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? model
+        let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(encodedModel):generateContent?key=\(apiKey)")!
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 45
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        let payload: [String: Any] = [
+            "systemInstruction": ["parts": [["text": system]]],
+            "contents": [["role": "user", "parts": [["text": user]]]]
+        ]
+        req.httpBody = try JSONSerialization.data(withJSONObject: payload)
+
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        try validateHTTP(resp, data: data)
+        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let candidates = json["candidates"] as? [[String: Any]],
+           let content = candidates.first?["content"] as? [String: Any],
+           let parts = content["parts"] as? [[String: Any]],
+           let text = parts.first?["text"] as? String {
+            return text
+        }
+        throw BYOAIError.invalidResponse
+    }
+
+    private static func validateHTTP(_ response: URLResponse, data: Data) throws {
+        guard let http = response as? HTTPURLResponse else {
+            throw BYOAIError.invalidResponse
+        }
+        guard (200...299).contains(http.statusCode) else {
+            let body = String(data: data, encoding: .utf8) ?? "HTTP \(http.statusCode)"
+            throw BYOAIError.networkFailure("HTTP \(http.statusCode): \(body.prefix(240))")
+        }
+    }
+}

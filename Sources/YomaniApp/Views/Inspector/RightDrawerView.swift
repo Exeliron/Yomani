@@ -1,0 +1,337 @@
+import SwiftUI
+import YomaniCore
+
+/// Collapsible right-hand inspector drawer displaying Daily Habits, Mood & Custom Properties,
+/// Entry Metadata, and macOS "Today's Context" (Calendar events & Photos).
+public struct RightDrawerView: View {
+    @Bindable var appState: AppState
+    let palette: YomaniPalette
+
+    public var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                if let entry = appState.selectedEntry {
+                    // 1. Primary-Journal Habits Checklist
+                    habitsSection(for: entry.day)
+
+                    Divider().overlay(palette.border)
+
+                    // 2. Mood & Custom Daily Properties (Primary Journal)
+                    if entry.journalID == appState.primaryJournal.id {
+                        moodAndPropertiesSection(for: entry)
+                        Divider().overlay(palette.border)
+                    }
+
+                    // 3. Today's Context (EventKit Calendar + PhotoKit Daily Photos)
+                    todaysContextSection(for: entry.day)
+
+                    Divider().overlay(palette.border)
+
+                    // 4. Entry Context Metadata
+                    metadataSection(for: entry)
+                }
+            }
+            .padding(14)
+        }
+        .background(palette.sidebarBackground)
+    }
+
+    private func habitsSection(for day: LocalDay) -> some View {
+        let scheduled = appState.habits.filter { $0.isScheduled(on: day) }
+        let primaryEntry = appState.entries.first(where: { $0.journalID == appState.primaryJournal.id && $0.day == day })
+        let completedCount = scheduled.filter { primaryEntry?.habits[$0.id] == true }.count
+
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text("HABITS (\(completedCount)/\(scheduled.count))")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .tracking(0.8)
+                    .foregroundStyle(palette.mutedText)
+                Spacer()
+                Button("Manage") {
+                    appState.isHabitManagerPresented = true
+                }
+                .font(.system(size: 11, weight: .medium))
+                .buttonStyle(.plain)
+                .foregroundStyle(palette.accent)
+            }
+
+            if scheduled.isEmpty {
+                Text("No habits scheduled for this day.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(palette.mutedText)
+            } else {
+                ForEach(scheduled) { habit in
+                    let isDone = primaryEntry?.habits[habit.id] == true
+                    Button {
+                        appState.toggleHabit(habitID: habit.id, on: day)
+                    } label: {
+                        HStack(spacing: 9) {
+                            Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
+                                .font(.system(size: 15))
+                                .foregroundStyle(isDone ? Color(hex: habit.colorHex) : palette.mutedText)
+                            Text(habit.title)
+                                .font(.system(size: 13))
+                                .strikethrough(isDone, color: palette.mutedText)
+                                .foregroundStyle(isDone ? palette.mutedText : palette.primaryText)
+                            Spacer()
+                            if let time = habit.formattedReminderTime {
+                                Text(time)
+                                    .font(.system(size: 10.5, design: .monospaced))
+                                    .foregroundStyle(palette.mutedText)
+                            }
+                        }
+                        .padding(.vertical, 3)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func moodAndPropertiesSection(for entry: JournalEntry) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("MOOD & DAILY CHECK-IN")
+                .font(.system(size: 10.5, weight: .semibold))
+                .tracking(0.8)
+                .foregroundStyle(palette.mutedText)
+
+            HStack(spacing: 6) {
+                ForEach(1...5, id: \.self) { score in
+                    let m = MoodCheckIn(score: score)
+                    let active = entry.mood?.score == score
+                    Button {
+                        appState.setMood(score: score)
+                    } label: {
+                        VStack(spacing: 2) {
+                            Text(m.emoji).font(.system(size: 16))
+                            Text("\(score)")
+                                .font(.system(size: 10, weight: active ? .bold : .regular))
+                                .foregroundStyle(active ? palette.accent : palette.mutedText)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 5)
+                        .background(active ? palette.accent.opacity(0.15) : palette.surfaceBackground)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(active ? palette.accent : palette.border, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            // Emotion Tags
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 5)], alignment: .leading, spacing: 5) {
+                ForEach(MoodCheckIn.defaultEmotionLabels, id: \.self) { label in
+                    let selected = entry.mood?.labels.contains(label) == true
+                    Button {
+                        appState.toggleMoodLabel(label)
+                    } label: {
+                        Text(label)
+                            .font(.system(size: 11))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(selected ? palette.accent.opacity(0.16) : palette.surfaceBackground)
+                            .foregroundStyle(selected ? palette.accent : palette.secondaryText)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            // Custom Daily Properties (e.g., energy, sleep_hours)
+            ForEach(appState.settings.customPropertyKeys, id: \.self) { propKey in
+                HStack {
+                    Text(propKey.replacingOccurrences(of: "_", with: " ").capitalized)
+                        .font(.system(size: 12))
+                        .foregroundStyle(palette.secondaryText)
+                    Spacer()
+                    TextField(
+                        "—",
+                        value: Binding(
+                            get: { entry.properties[propKey] },
+                            set: { appState.setDailyProperty(key: propKey, value: $0) }
+                        ),
+                        format: .number
+                    )
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 68)
+                    .multilineTextAlignment(.trailing)
+                }
+            }
+        }
+    }
+
+    private func todaysContextSection(for day: LocalDay) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("DAY'S CONTEXT")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .tracking(0.8)
+                    .foregroundStyle(palette.mutedText)
+                Spacer()
+                Button {
+                    appState.refreshContextForSelectedEntry()
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 11))
+                        .foregroundStyle(palette.mutedText)
+                }
+                .buttonStyle(.plain)
+            }
+
+            // Calendar Events
+            if appState.contextService.calendarAuthorizationStatus() == .fullAccess {
+                if appState.contextEvents.isEmpty {
+                    Text("No calendar events on \(day.isoString).")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(palette.mutedText)
+                } else {
+                    VStack(alignment: .leading, spacing: 5) {
+                        ForEach(appState.contextEvents) { event in
+                            Button {
+                                appState.appendTextToSelectedEntry(event.markdownLine)
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Text(event.timeLabel)
+                                        .font(.system(size: 10.5, design: .monospaced))
+                                        .foregroundStyle(palette.accent)
+                                    Text(event.title)
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(palette.primaryText)
+                                        .lineLimit(1)
+                                    Spacer()
+                                    Image(systemName: "plus.circle")
+                                        .font(.system(size: 11))
+                                        .foregroundStyle(palette.mutedText)
+                                }
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .background(palette.surfaceBackground)
+                                .clipShape(RoundedRectangle(cornerRadius: 7))
+                            }
+                            .buttonStyle(.plain)
+                            .help("Click to insert into entry")
+                        }
+                    }
+                }
+            } else {
+                Button {
+                    Task {
+                        if await appState.contextService.requestCalendarAccess() {
+                            appState.refreshContextForSelectedEntry()
+                        }
+                    }
+                } label: {
+                    Label("Connect Apple Calendar", systemImage: "calendar.badge.plus")
+                        .font(.system(size: 12))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+
+            // Photos Taken on Selected Date
+            let photoAuth = appState.contextService.photosAuthorizationStatus()
+            if photoAuth == .authorized || photoAuth == .limited {
+                if appState.isLoadingContext {
+                    ProgressView().scaleEffect(0.7)
+                } else if !appState.contextPhotos.isEmpty {
+                    Text("PHOTOS FROM THIS DAY (\(appState.contextPhotos.count))")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(palette.mutedText)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(appState.contextPhotos) { photo in
+                                Button {
+                                    appState.insertContextPhoto(photo)
+                                } label: {
+                                    Image(nsImage: photo.thumbnail)
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(width: 64, height: 64)
+                                        .clipShape(RoundedRectangle(cornerRadius: 7))
+                                        .overlay(
+                                            Image(systemName: "plus.circle.fill")
+                                                .font(.system(size: 14))
+                                                .foregroundStyle(.white)
+                                                .shadow(radius: 2)
+                                                .padding(3),
+                                            alignment: .bottomTrailing
+                                        )
+                                }
+                                .buttonStyle(.plain)
+                                .help("Copy photo into vault and insert into entry")
+                            }
+                        }
+                    }
+                }
+            } else {
+                Button {
+                    Task {
+                        if await appState.contextService.requestPhotosAccess() {
+                            appState.refreshContextForSelectedEntry()
+                        }
+                    }
+                } label: {
+                    Label("Connect Apple Photos", systemImage: "photo.badge.plus")
+                        .font(.system(size: 12))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+        }
+    }
+
+    private func metadataSection(for entry: JournalEntry) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("METADATA")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .tracking(0.8)
+                    .foregroundStyle(palette.mutedText)
+                Spacer()
+                Button("Refresh") {
+                    Task { await appState.captureMetadataForEntry(entryID: entry.id) }
+                }
+                .font(.system(size: 11))
+                .buttonStyle(.plain)
+                .foregroundStyle(palette.accent)
+            }
+
+            if let loc = entry.location {
+                Label(loc.name, systemImage: "mappin.and.ellipse")
+                    .font(.system(size: 12))
+                    .foregroundStyle(palette.secondaryText)
+            }
+            if let weather = entry.weather {
+                Label(
+                    "\(weather.condition), \(weather.formattedTemperature(useFahrenheit: appState.settings.useFahrenheit))",
+                    systemImage: weather.symbol
+                )
+                .font(.system(size: 12))
+                .foregroundStyle(palette.secondaryText)
+            }
+            if let music = entry.music {
+                Label("\(music.title) — \(music.artist)", systemImage: "music.note")
+                    .font(.system(size: 12))
+                    .foregroundStyle(palette.secondaryText)
+            } else {
+                Button {
+                    appState.captureNowPlayingManually()
+                } label: {
+                    Label("Attach Currently Playing Track", systemImage: "music.note.list")
+                        .font(.system(size: 11.5))
+                }
+                .buttonStyle(.link)
+            }
+
+            Text(entry.relativePath)
+                .font(.system(size: 10, design: .monospaced))
+                .foregroundStyle(palette.mutedText)
+                .lineLimit(2)
+        }
+    }
+}

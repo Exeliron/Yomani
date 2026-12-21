@@ -1,0 +1,208 @@
+import SwiftUI
+import YomaniCore
+
+public struct PromptBankView: View {
+    @Bindable var appState: AppState
+    let palette: YomaniPalette
+
+    @State private var searchText: String = ""
+    @State private var selectedCategory: PromptCategory? = nil
+    @State private var favoritesOnly: Bool = false
+    @State private var isAddingCustom: Bool = false
+    @State private var customPromptText: String = ""
+    @State private var customCategory: PromptCategory = .deepReflection
+
+    private var visiblePrompts: [DiaryPrompt] {
+        let all = appState.promptEngine.allVisiblePrompts(state: appState.promptState)
+        return all.filter { prompt in
+            if let cat = selectedCategory, prompt.category != cat { return false }
+            if favoritesOnly && !appState.promptState.favoriteIDs.contains(prompt.id) { return false }
+            let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if !q.isEmpty && !prompt.text.lowercased().contains(q) && !prompt.category.rawValue.lowercased().contains(q) {
+                return false
+            }
+            return true
+        }
+    }
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            // Header + Search + Category Filter Bar
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Diary Prompt Bank")
+                            .font(.system(size: 28, weight: .semibold, design: .serif))
+                            .foregroundStyle(palette.primaryText)
+                        Text("\(appState.promptEngine.allVisiblePrompts(state: appState.promptState).count) curated prompts ready 100% offline — click any prompt to start writing.")
+                            .font(.system(size: 13.5))
+                            .foregroundStyle(palette.secondaryText)
+                    }
+                    Spacer()
+                    Button {
+                        let pick = appState.promptEngine.randomPrompt(in: selectedCategory, state: appState.promptState)
+                        appState.insertPrompt(pick)
+                        appState.selectedDestination = .timeline
+                    } label: {
+                        Label("Surprise Me", systemImage: "shuffle")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(palette.accent)
+
+                    Button {
+                        isAddingCustom.toggle()
+                    } label: {
+                        Label("Add Prompt", systemImage: "plus")
+                    }
+                    .buttonStyle(.bordered)
+                }
+
+                if isAddingCustom {
+                    HStack(spacing: 8) {
+                        Picker("Category", selection: $customCategory) {
+                            ForEach(PromptCategory.allCases) { cat in
+                                Text(cat.rawValue).tag(cat)
+                            }
+                        }
+                        .frame(width: 210)
+                        TextField("Write your own recurring diary prompt…", text: $customPromptText)
+                            .textFieldStyle(.roundedBorder)
+                        Button("Save") {
+                            appState.addCustomPrompt(category: customCategory, text: customPromptText)
+                            customPromptText = ""
+                            isAddingCustom = false
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(customPromptText.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                    .padding(10)
+                    .background(palette.surfaceBackground)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+
+                HStack(spacing: 10) {
+                    TextField("Search 520+ prompts…", text: $searchText)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(maxWidth: 320)
+
+                    Toggle("Favorites Only", isOn: $favoritesOnly)
+                        .toggleStyle(.checkbox)
+
+                    Spacer()
+                    Text("Showing \(visiblePrompts.count)")
+                        .font(.caption)
+                        .foregroundStyle(palette.mutedText)
+                }
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 7) {
+                        categoryChip(title: "All Categories", icon: "sparkles", active: selectedCategory == nil) {
+                            selectedCategory = nil
+                        }
+                        ForEach(PromptCategory.allCases) { cat in
+                            categoryChip(title: cat.rawValue, icon: cat.iconName, active: selectedCategory == cat) {
+                                selectedCategory = (selectedCategory == cat) ? nil : cat
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(24)
+
+            Divider().overlay(palette.border)
+
+            // Prompt List
+            ScrollView {
+                LazyVStack(spacing: 10) {
+                    ForEach(visiblePrompts) { prompt in
+                        promptRow(prompt)
+                    }
+                }
+                .padding(24)
+            }
+        }
+        .background(palette.canvasBackground)
+    }
+
+    private func categoryChip(title: String, icon: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.system(size: 11.5, weight: active ? .semibold : .regular))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(active ? palette.accent.opacity(0.16) : palette.surfaceBackground)
+                .foregroundStyle(active ? palette.accent : palette.secondaryText)
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(active ? palette.accent.opacity(0.4) : palette.border, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func promptRow(_ prompt: DiaryPrompt) -> some View {
+        let isFav = appState.promptState.favoriteIDs.contains(prompt.id)
+        let answeredCount = appState.promptState.answeredByEntry[prompt.id]?.count ?? 0
+
+        return HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 6) {
+                    Image(systemName: prompt.category.iconName)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(palette.warmGold)
+                    Text(prompt.category.rawValue.uppercased())
+                        .font(.system(size: 10, weight: .semibold))
+                        .tracking(0.5)
+                        .foregroundStyle(palette.mutedText)
+                    if answeredCount > 0 {
+                        Text("• Answered \(answeredCount)×")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(palette.successGreen)
+                    }
+                    if prompt.isCustom {
+                        Text("• Custom")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(palette.accent)
+                    }
+                }
+
+                Text(prompt.text)
+                    .font(.system(size: 14.5, design: .serif))
+                    .foregroundStyle(palette.primaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer()
+
+            HStack(spacing: 8) {
+                Button {
+                    appState.toggleFavoritePrompt(prompt.id)
+                } label: {
+                    Image(systemName: isFav ? "heart.fill" : "heart")
+                        .foregroundStyle(isFav ? palette.accent : palette.mutedText)
+                }
+                .buttonStyle(.plain)
+                .help("Favorite prompt")
+
+                Button {
+                    appState.hidePrompt(prompt.id)
+                } label: {
+                    Image(systemName: "eye.slash")
+                        .foregroundStyle(palette.mutedText)
+                }
+                .buttonStyle(.plain)
+                .help("Hide prompt")
+
+                Button("Write on This") {
+                    appState.insertPrompt(prompt)
+                    appState.selectedDestination = .timeline
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .tint(palette.accent)
+            }
+        }
+        .padding(14)
+        .background(palette.surfaceBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 11))
+        .overlay(RoundedRectangle(cornerRadius: 11).stroke(palette.border, lineWidth: 1))
+    }
+}

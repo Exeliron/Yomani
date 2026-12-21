@@ -1,0 +1,146 @@
+import XCTest
+@testable import YomaniCore
+
+final class YomaniCoreTests: XCTestCase {
+    func testFrontmatterCodecRoundTripPreservesAllFieldsAndExtraKeys() {
+        let day = LocalDay(year: 2026, month: 12, day: 21)
+        let original = JournalEntry(
+            day: day,
+            journalID: "personal",
+            title: "Quiet Winter Morning — בוקר שקט",
+            body: """
+            ### 07:42
+            Started the morning early before the house woke up.
+
+            הבוקר התחיל בשקט נפלא עם כוס קפה חם.
+            """,
+            starred: true,
+            pinned: true,
+            tags: ["reflection", "winter"],
+            mood: MoodCheckIn(score: 4, labels: ["calm", "grateful"]),
+            wordGoal: 750,
+            habits: ["meditate": true, "exercise": false],
+            properties: ["sleep_hours": 7.5],
+            location: EntryLocation(name: "Tel Aviv, Israel", place: "Home", latitude: 32.0853, longitude: 34.7818),
+            weather: EntryWeather(condition: "Clear", symbol: "sun.max.fill", tempC: 19.4),
+            music: EntryMusic(title: "Experience", artist: "Ludovico Einaudi"),
+            promptUsed: EntryPromptUsed(id: "stoic-001", text: "Separate worries into two columns."),
+            saturdayReviewCompleted: true,
+            extraFrontmatter: ["obsidian_custom": "\"preserved\""],
+            relativePath: "Personal/2026/12/2026-12-21.md"
+        )
+
+        let serialized = FrontmatterCodec.serialize(original)
+        let parsed = FrontmatterCodec.parse(
+            markdown: serialized,
+            fallbackDay: day,
+            fallbackJournalID: "personal",
+            relativePath: original.relativePath
+        )
+
+        XCTAssertEqual(parsed.id, original.id)
+        XCTAssertEqual(parsed.day, original.day)
+        XCTAssertEqual(parsed.title, original.title)
+        XCTAssertEqual(parsed.starred, true)
+        XCTAssertEqual(parsed.pinned, true)
+        XCTAssertEqual(Set(parsed.tags), Set(original.tags))
+        XCTAssertEqual(parsed.mood?.score, 4)
+        XCTAssertEqual(parsed.habits["meditate"], true)
+        XCTAssertEqual(parsed.habits["exercise"], false)
+        XCTAssertEqual(parsed.properties["sleep_hours"], 7.5)
+        XCTAssertEqual(parsed.location?.name, "Tel Aviv, Israel")
+        XCTAssertEqual(parsed.weather?.condition, "Clear")
+        XCTAssertEqual(parsed.music?.artist, "Ludovico Einaudi")
+        XCTAssertEqual(parsed.saturdayReviewCompleted, true)
+        XCTAssertEqual(parsed.extraFrontmatter["obsidian_custom"], "\"preserved\"")
+        XCTAssertEqual(parsed.body, original.body)
+    }
+
+    func testMixedHebrewAndEnglishWordCountExcludesTimestampsAndImages() {
+        let md = """
+        ### 07:42
+        Hello world today
+        שלום עולם יפה מאוד
+        ![](../../../media/2026/12/2026-12-21_abc.jpg)
+        """
+        // 3 English words + 4 Hebrew words = 7 words
+        XCTAssertEqual(WordCountEngine.countWords(in: md), 7)
+    }
+
+    func testThreeSteppingStonesAndBookMilestones() {
+        XCTAssertEqual(WordCountEngine.progress(wordCount: 100, goal: 750).steppingStone, .starting)
+        XCTAssertEqual(WordCountEngine.progress(wordCount: 250, goal: 750).steppingStone, .warmUp)
+        XCTAssertEqual(WordCountEngine.progress(wordCount: 500, goal: 750).steppingStone, .inFlow)
+        XCTAssertEqual(WordCountEngine.progress(wordCount: 750, goal: 750).steppingStone, .complete)
+
+        let e1 = JournalEntry(day: LocalDay(year: 2026, month: 1, day: 1), journalID: "personal", wordCount: 55_000)
+        let status = WordCountEngine.bookMilestoneStatus(entries: [e1], currentYear: 2026)
+        XCTAssertEqual(status.unlocked.map(\.id), ["short_story", "novella"])
+        XCTAssertEqual(status.nextMilestone?.id, "full_novel")
+    }
+
+    func testLateNightCutoffKeepsLogicalDayOnPreviousEvening() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        var comps = DateComponents(year: 2026, month: 12, day: 21, hour: 1, minute: 30)
+        let earlyMorning = cal.date(from: comps)!
+        let logical = LocalDay.logicalToday(now: earlyMorning, cutoffHour: 3, calendar: cal)
+        XCTAssertEqual(logical, LocalDay(year: 2026, month: 12, day: 20))
+
+        comps.hour = 7
+        let normalMorning = cal.date(from: comps)!
+        let logicalNormal = LocalDay.logicalToday(now: normalMorning, cutoffHour: 3, calendar: cal)
+        XCTAssertEqual(logicalNormal, LocalDay(year: 2026, month: 12, day: 21))
+    }
+
+    func testForgivingStreakAndSaturdayReviewDigest() {
+        let saturday = LocalDay(year: 2026, month: 12, day: 26) // Saturday
+        let habits = HabitDefinition.starterHabits
+        let entries: [JournalEntry] = [
+            JournalEntry(day: saturday.adding(days: -6), journalID: "personal", wordCount: 800, wordGoalMet: true, habits: ["meditate": true]),
+            JournalEntry(day: saturday.adding(days: -5), journalID: "personal", wordCount: 780, wordGoalMet: true, habits: ["meditate": true]),
+            // 1 rest day skipped (-4)
+            JournalEntry(day: saturday.adding(days: -3), journalID: "personal", starred: true, mood: MoodCheckIn(score: 5), wordCount: 900, wordGoalMet: true, habits: ["meditate": true]),
+            JournalEntry(day: saturday, journalID: "personal", mood: MoodCheckIn(score: 4), wordCount: 760, wordGoalMet: true, habits: ["meditate": true])
+        ]
+
+        let digest = SaturdayReviewEngine.buildDigest(
+            reviewDay: saturday,
+            primaryEntries: entries,
+            habits: habits,
+            mediaResolver: { _, _ in nil }
+        )
+        XCTAssertEqual(digest.weekStart, saturday.adding(days: -6))
+        XCTAssertEqual(digest.weekEnd, saturday)
+        XCTAssertEqual(digest.daysWritten, 4)
+        XCTAssertEqual(digest.goalDaysHit, 4)
+        XCTAssertEqual(digest.starredHighlights.count, 1)
+        XCTAssertEqual(digest.totalWords, 3240)
+    }
+
+    func testBundledPromptBankLoadsOver500UniquePrompts() {
+        let engine = PromptAndTemplateEngine()
+        XCTAssertGreaterThanOrEqual(engine.builtInPrompts.count, 500)
+        let uniqueIDs = Set(engine.builtInPrompts.map(\.id))
+        XCTAssertEqual(uniqueIDs.count, engine.builtInPrompts.count)
+    }
+
+    func testSQLiteFTS5Search() throws {
+        let tempDB = FileManager.default.temporaryDirectory
+            .appendingPathComponent("yomani_test_\(UUID().uuidString).sqlite")
+        defer { try? FileManager.default.removeItem(at: tempDB) }
+
+        let store = try SQLiteIndexStore(databaseURL: tempDB)
+        let entry = JournalEntry(
+            day: LocalDay(year: 2026, month: 12, day: 21),
+            journalID: "personal",
+            title: "Tel Aviv Sea Walk",
+            body: "Walked along the boardwalk at sunset listening to Ludovico Einaudi.",
+            tags: ["sea", "calm"]
+        )
+        store.upsert(entry)
+        let hits = store.search(query: "boardwalk sunset")
+        XCTAssertEqual(hits.count, 1)
+        XCTAssertEqual(hits.first?.id, entry.id)
+    }
+}
