@@ -1,6 +1,6 @@
 import Foundation
 import EventKit
-import Photos
+@preconcurrency import Photos
 import AppKit
 import YomaniCore
 

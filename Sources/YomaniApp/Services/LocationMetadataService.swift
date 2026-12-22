@@ -1,6 +1,6 @@
 import Foundation
 import CoreLocation
-import MapKit
+@preconcurrency import MapKit
 import AppKit
 import YomaniCore
 
@@ -77,7 +77,7 @@ public final class LocationMetadataService: NSObject, CLLocationManagerDelegate 
     }
 
     /// Searches real places by name via MapKit Local Search so users can attach or fix any entry's location.
-    public func searchPlaces(query: String) async -> [EntryLocation] {
+    nonisolated public func searchPlaces(query: String) async -> [EntryLocation] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
 
