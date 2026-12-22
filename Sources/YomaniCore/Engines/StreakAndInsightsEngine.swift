@@ -140,7 +140,7 @@ public enum StreakAndInsightsEngine {
         let grace = max(0, min(restDaysPerWeek, 2))
 
         // Current streak walks backward from today (or yesterday if today isn't done yet).
-        var anchor = activeDays.contains(today) ? today : today.adding(days: -1)
+        let anchor = activeDays.contains(today) ? today : today.adding(days: -1)
         if !activeDays.contains(anchor) && grace == 0 {
             let longest = computeLongestStreak(activeDays: activeDays, grace: grace)
             return (0, longest)

@@ -3,13 +3,14 @@ import Foundation
 /// Deterministic, dependency-free YAML frontmatter + Markdown parser and serializer.
 /// Preserves unknown top-level YAML keys so external tools (e.g. Obsidian) never lose metadata.
 public enum FrontmatterCodec {
-    private static let isoFormatter: ISO8601DateFormatter = {
+    private static func makeISOFormatter() -> ISO8601DateFormatter {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime]
         return f
-    }()
+    }
 
     public static func serialize(_ entry: JournalEntry) -> String {
+        let isoFormatter = makeISOFormatter()
         var lines: [String] = ["---"]
         lines.append("id: \(yamlString(entry.id))")
         lines.append("date: \(entry.day.isoString)")
@@ -126,6 +127,7 @@ public enum FrontmatterCodec {
         relativePath: String,
         defaultWordGoal: Int = 750
     ) -> JournalEntry {
+        let isoFormatter = makeISOFormatter()
         let (yamlBlock, body) = splitFrontmatter(markdown)
         var entry = JournalEntry(
             day: fallbackDay,
