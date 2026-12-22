@@ -97,6 +97,10 @@ public final class AppState {
 
     // MARK: - Prompt of the Day
     public var activeDailyPrompt: DiaryPrompt
+    public var editorFocusRequestID: Int = 0
+    public var isShowingTomorrowOpener: Bool {
+        activeDailyPrompt.id.hasPrefix("tomorrow-opener-")
+    }
 
     // MARK: - Sprint Flow Mode (5-min / 10-min Timed Freewrite)
     public var isSprintFlowActive: Bool = false
@@ -278,9 +282,9 @@ public final class AppState {
         self.habits = vaultManager.loadHabits()
         self.templates = vaultManager.loadTemplates()
         self.promptState = vaultManager.loadPromptState()
-        self.activeDailyPrompt = promptEngine.promptOfTheDay(for: logicalToday, state: promptState)
 
         reloadEntriesFromVault()
+        refreshActiveDailyPrompt()
         openOrCreateTodayEntry(focusPrimary: true)
 
         lockManager.configure(settings: settings)
@@ -377,6 +381,7 @@ public final class AppState {
             isLandingStripFolded = existing.wordCount > 0
             selectedDestination = .timeline
             refreshContextForSelectedEntry()
+            editorFocusRequestID += 1
             return
         }
 
@@ -407,6 +412,7 @@ public final class AppState {
         selectedDestination = .timeline
         saveEntry(newEntry)
         refreshContextForSelectedEntry()
+        editorFocusRequestID += 1
 
         // Auto-capture metadata on today's fresh entry.
         if day == logicalToday {
@@ -521,6 +527,14 @@ public final class AppState {
         entry.mood = MoodCheckIn(score: score, labels: existingLabels)
         replaceEntryInMemory(entry)
         saveEntry(entry)
+
+        // Quietly soften today's prompt if the user hasn't started writing yet and landed low.
+        if entry.day == logicalToday,
+           entry.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           !isShowingTomorrowOpener,
+           score <= 2 {
+            refreshActiveDailyPrompt(forMood: score)
+        }
     }
 
     public func toggleMoodLabel(_ label: String) {
@@ -719,9 +733,48 @@ public final class AppState {
 
     // MARK: - Prompts & Templates
 
+    public func refreshActiveDailyPrompt(forMood moodScore: Int? = nil) {
+        if moodScore == nil {
+            let yesterday = logicalToday.adding(days: -1)
+            if let prev = entries.first(where: { $0.journalID == primaryJournal.id && $0.day == yesterday }),
+               let opener = PromptAndTemplateEngine.extractTomorrowOpener(from: prev.body) {
+                activeDailyPrompt = DiaryPrompt(
+                    id: "tomorrow-opener-\(yesterday.isoString)",
+                    category: .dailyCheckIn,
+                    text: opener,
+                    effort: .low,
+                    format: .question
+                )
+                return
+            }
+        }
+        activeDailyPrompt = promptEngine.promptOfTheDay(
+            for: logicalToday,
+            state: promptState,
+            moodScore: moodScore ?? todayPrimaryEntry?.mood?.score
+        )
+    }
+
     public func shuffleDailyPrompt(category: PromptCategory? = nil) {
         let next = promptEngine.randomPrompt(
             in: category,
+            moodScore: selectedEntry?.mood?.score,
+            state: promptState,
+            excludingID: activeDailyPrompt.id
+        )
+        activeDailyPrompt = next
+        promptState.recentShownIDs.append(next.id)
+        if promptState.recentShownIDs.count > 40 {
+            promptState.recentShownIDs.removeFirst(promptState.recentShownIDs.count - 40)
+        }
+        try? vaultManager.savePromptState(promptState)
+    }
+
+    /// One-click escape hatch: immediately drops to a low-energy list, sentence stem, or quick on-ramp.
+    public func lighterDailyPrompt() {
+        let next = promptEngine.randomPrompt(
+            effort: .low,
+            moodScore: selectedEntry?.mood?.score,
             state: promptState,
             excludingID: activeDailyPrompt.id
         )
@@ -740,11 +793,12 @@ public final class AppState {
         guard var entry = selectedEntry else { return }
         entry.promptUsed = EntryPromptUsed(id: prompt.id, text: prompt.text)
         let prefix = entry.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : "\n\n"
-        entry.body += "\(prefix)> \(prompt.text)\n\n"
+        entry.body += "\(prefix)\(prompt.renderedInsertionMarkdown())"
         entry.wordCount = WordCountEngine.countWords(in: entry.body)
         entry.wordGoalMet = entry.wordCount >= entry.wordGoal
         replaceEntryInMemory(entry)
         isLandingStripFolded = true
+        editorFocusRequestID += 1
         saveEntry(entry)
 
         var list = promptState.answeredByEntry[prompt.id] ?? []

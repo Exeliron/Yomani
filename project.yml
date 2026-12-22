@@ -29,6 +29,7 @@ targets:
     platform: macOS
     sources:
       - path: Sources/YomaniApp
+      - path: Resources/Assets.xcassets
       - path: Sources/YomaniCore/Resources/PromptsBank.json
         buildPhase: resources
     dependencies:

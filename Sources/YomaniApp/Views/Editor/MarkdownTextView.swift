@@ -11,6 +11,35 @@ import YomaniCore
 final class YomaniNSTextView: NSTextView {
     var onImportMediaFile: ((URL) -> String?)?
     var onPasteImageData: ((Data) -> String?)?
+    var onAcceptPromptTab: (() -> Void)?
+    var placeholderText: String? {
+        didSet {
+            if oldValue != placeholderText {
+                needsDisplay = true
+            }
+        }
+    }
+    var placeholderColor: NSColor = .secondaryLabelColor
+    var placeholderFont: NSFont = .systemFont(ofSize: 15)
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        if string.isEmpty, let placeholderText, !placeholderText.isEmpty {
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: placeholderFont,
+                .foregroundColor: placeholderColor.withAlphaComponent(0.55)
+            ]
+            let inset = textContainerInset
+            let padding = textContainer?.lineFragmentPadding ?? 4
+            let rect = NSRect(
+                x: inset.width + padding,
+                y: inset.height,
+                width: max(0, bounds.width - (inset.width + padding) * 2),
+                height: max(0, bounds.height - inset.height * 2)
+            )
+            (placeholderText as NSString).draw(in: rect, withAttributes: attrs)
+        }
+    }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         if sender.draggingPasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) {
@@ -50,9 +79,14 @@ final class YomaniNSTextView: NSTextView {
         super.paste(sender)
     }
 
-    /// Manual per-paragraph writing direction shortcuts (⌃⌘→ LTR / ⌃⌘← RTL).
+    /// Manual per-paragraph writing direction shortcuts (⌃⌘→ LTR / ⌃⌘← RTL)
+    /// and instant Tab-to-accept prompt on an empty page.
     override func keyDown(with event: NSEvent) {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if flags.isEmpty && event.keyCode == 48 && string.isEmpty, let onAcceptPromptTab {
+            onAcceptPromptTab()
+            return
+        }
         if flags == [.control, .command] {
             if event.keyCode == 124 { // Right arrow -> LTR
                 applyManualParagraphDirection(.leftToRight)
@@ -84,8 +118,39 @@ public struct MarkdownTextView: NSViewRepresentable {
     let lineSpacing: Double
     let isSprintFlowActive: Bool
     let typewriterScrolling: Bool
+    let placeholder: String?
+    let focusRequestID: Int
+    let onAcceptPromptTab: (() -> Void)?
     let onImportMediaFile: (URL) -> String?
     let onPasteImageData: (Data) -> String?
+
+    public init(
+        text: Binding<String>,
+        palette: YomaniPalette,
+        fontFamily: EditorFontFamily,
+        fontSize: Double,
+        lineSpacing: Double,
+        isSprintFlowActive: Bool,
+        typewriterScrolling: Bool,
+        placeholder: String? = nil,
+        focusRequestID: Int = 0,
+        onAcceptPromptTab: (() -> Void)? = nil,
+        onImportMediaFile: @escaping (URL) -> String?,
+        onPasteImageData: @escaping (Data) -> String?
+    ) {
+        self._text = text
+        self.palette = palette
+        self.fontFamily = fontFamily
+        self.fontSize = fontSize
+        self.lineSpacing = lineSpacing
+        self.isSprintFlowActive = isSprintFlowActive
+        self.typewriterScrolling = typewriterScrolling
+        self.placeholder = placeholder
+        self.focusRequestID = focusRequestID
+        self.onAcceptPromptTab = onAcceptPromptTab
+        self.onImportMediaFile = onImportMediaFile
+        self.onPasteImageData = onPasteImageData
+    }
 
     public func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -119,6 +184,10 @@ public struct MarkdownTextView: NSViewRepresentable {
         textView.registerForDraggedTypes([.fileURL, .png, .tiff])
         textView.onImportMediaFile = onImportMediaFile
         textView.onPasteImageData = onPasteImageData
+        textView.onAcceptPromptTab = onAcceptPromptTab
+        textView.placeholderText = placeholder
+        textView.placeholderColor = palette.nsSecondaryText
+        textView.placeholderFont = YomaniPalette.editorNSFont(family: fontFamily, size: fontSize)
 
         scrollView.documentView = textView
         context.coordinator.textView = textView
@@ -133,16 +202,32 @@ public struct MarkdownTextView: NSViewRepresentable {
         guard let textView = scrollView.documentView as? YomaniNSTextView else { return }
         textView.onImportMediaFile = onImportMediaFile
         textView.onPasteImageData = onPasteImageData
+        textView.onAcceptPromptTab = onAcceptPromptTab
+        textView.placeholderText = placeholder
+        textView.placeholderColor = palette.nsSecondaryText
+        textView.placeholderFont = YomaniPalette.editorNSFont(family: fontFamily, size: fontSize)
         textView.insertionPointColor = palette.nsAccent
 
-        if textView.string != text && !context.coordinator.isEditingFromUI {
+        let didUpdateFromModel = textView.string != text && !context.coordinator.isEditingFromUI
+        if didUpdateFromModel {
             let previousSelection = textView.selectedRange()
             textView.string = text
             let safeLoc = min(previousSelection.location, (text as NSString).length)
             textView.setSelectedRange(NSRange(location: safeLoc, length: 0))
             context.coordinator.applyStyling(to: textView)
+            textView.needsDisplay = true
         } else {
             context.coordinator.applyStyling(to: textView)
+        }
+
+        if context.coordinator.lastFocusRequestID != focusRequestID {
+            context.coordinator.lastFocusRequestID = focusRequestID
+            let endLoc = (textView.string as NSString).length
+            DispatchQueue.main.async {
+                textView.window?.makeFirstResponder(textView)
+                textView.setSelectedRange(NSRange(location: endLoc, length: 0))
+                textView.scrollRangeToVisible(NSRange(location: endLoc, length: 0))
+            }
         }
     }
 
@@ -151,6 +236,7 @@ public struct MarkdownTextView: NSViewRepresentable {
         var parent: MarkdownTextView
         weak var textView: YomaniNSTextView?
         var isEditingFromUI = false
+        var lastFocusRequestID: Int = -1
 
         init(_ parent: MarkdownTextView) {
             self.parent = parent

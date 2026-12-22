@@ -1,8 +1,8 @@
 import SwiftUI
 import YomaniCore
 
-/// The Warm "Today" Landing Strip: greets the user with weather/location, 1-click Mood check-in,
-/// and Prompt of the Day card—then smoothly folds away the moment you begin typing.
+/// The Warm "Today" Landing Strip: greets the user with 1-click Mood check-in and a single
+/// context-aware prompt slot (with a 1-click "Lighter" escape hatch)—then folds away as soon as you start writing.
 public struct TodayLandingStripView: View {
     @Bindable var appState: AppState
     let entry: JournalEntry
@@ -18,14 +18,21 @@ public struct TodayLandingStripView: View {
         }
     }
 
+    private var promptHeaderLabel: String {
+        if appState.isShowingTomorrowOpener {
+            return "FROM YESTERDAY • PICK UP WHERE YOU LEFT OFF"
+        }
+        return "PROMPT • \(appState.activeDailyPrompt.category.rawValue.uppercased())"
+    }
+
     public var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(greeting)
-                        .font(.system(size: 20, weight: .semibold, design: .serif))
+                        .font(.system(size: 19, weight: .semibold, design: .serif))
                         .foregroundStyle(palette.primaryText)
-                    Text("Take a breath. Pick a mood or pull a prompt—this strip fades as soon as you start writing.")
+                    Text("Start typing below, or press Tab to jump straight into this prompt.")
                         .font(.system(size: 12))
                         .foregroundStyle(palette.secondaryText)
                 }
@@ -47,7 +54,7 @@ public struct TodayLandingStripView: View {
             // Quick 1-click Mood Check-In (Primary Journal)
             if entry.journalID == appState.primaryJournal.id {
                 HStack(spacing: 8) {
-                    Text("How are you landing today?")
+                    Text("How are you landing?")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(palette.secondaryText)
                     Spacer()
@@ -74,17 +81,31 @@ public struct TodayLandingStripView: View {
                 }
             }
 
-            // Prompt of the Day Card
+            // Single Prompt Slot (context-aware or yesterday's opener)
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    Image(systemName: appState.activeDailyPrompt.category.iconName)
-                        .font(.system(size: 11))
-                        .foregroundStyle(palette.warmGold)
-                    Text("PROMPT OF THE DAY • \(appState.activeDailyPrompt.category.rawValue.uppercased())")
-                        .font(.system(size: 10, weight: .semibold))
-                        .tracking(0.6)
-                        .foregroundStyle(palette.mutedText)
+                HStack(spacing: 8) {
+                    HStack(spacing: 5) {
+                        Image(systemName: appState.isShowingTomorrowOpener ? "arrow.turn.down.right" : appState.activeDailyPrompt.category.iconName)
+                            .font(.system(size: 11))
+                            .foregroundStyle(palette.warmGold)
+                        Text(promptHeaderLabel)
+                            .font(.system(size: 10, weight: .semibold))
+                            .tracking(0.6)
+                            .foregroundStyle(palette.mutedText)
+                    }
+
                     Spacer()
+
+                    Button {
+                        appState.lighterDailyPrompt()
+                    } label: {
+                        Label("Lighter", systemImage: "feather")
+                            .font(.system(size: 11, weight: .medium))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(palette.secondaryText)
+                    .help("Swap to a low-energy list or sentence stem")
+
                     Button {
                         appState.shuffleDailyPrompt()
                     } label: {
@@ -97,7 +118,7 @@ public struct TodayLandingStripView: View {
                     Button {
                         appState.insertPrompt(appState.activeDailyPrompt)
                     } label: {
-                        Label("Write on This", systemImage: "arrow.down.doc")
+                        Label("Write", systemImage: "arrow.down.doc")
                             .font(.system(size: 11.5, weight: .semibold))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
@@ -106,19 +127,27 @@ public struct TodayLandingStripView: View {
                             .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
+                    .help("Insert prompt and start typing (Tab)")
                 }
 
-                Text("“\(appState.activeDailyPrompt.text)”")
-                    .font(.system(size: 14, weight: .regular, design: .serif))
-                    .foregroundStyle(palette.primaryText)
-                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    appState.insertPrompt(appState.activeDailyPrompt)
+                } label: {
+                    Text("“\(appState.activeDailyPrompt.text)”")
+                        .font(.system(size: 14, weight: .regular, design: .serif))
+                        .foregroundStyle(palette.primaryText)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .buttonStyle(.plain)
             }
             .padding(12)
             .background(palette.canvasBackground)
             .clipShape(RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(palette.border, lineWidth: 1))
         }
-        .padding(16)
+        .padding(14)
         .background(palette.surfaceBackground)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(palette.border, lineWidth: 1))

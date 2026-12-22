@@ -118,11 +118,50 @@ final class YomaniCoreTests: XCTestCase {
         XCTAssertEqual(digest.totalWords, 3240)
     }
 
-    func testBundledPromptBankLoadsOver500UniquePrompts() {
+    func testCuratedPromptBankLoadsAndCoversAllCategoriesAndEfforts() {
         let engine = PromptAndTemplateEngine()
-        XCTAssertGreaterThanOrEqual(engine.builtInPrompts.count, 500)
+        XCTAssertGreaterThanOrEqual(engine.builtInPrompts.count, 150)
         let uniqueIDs = Set(engine.builtInPrompts.map(\.id))
         XCTAssertEqual(uniqueIDs.count, engine.builtInPrompts.count)
+        let categories = Set(engine.builtInPrompts.map(\.category))
+        XCTAssertEqual(categories.count, PromptCategory.allCases.count)
+        XCTAssertTrue(engine.builtInPrompts.contains { $0.effort == .low })
+        XCTAssertTrue(engine.builtInPrompts.contains { $0.format == .stem })
+        XCTAssertTrue(engine.builtInPrompts.contains { $0.format == .list })
+        XCTAssertTrue(engine.builtInPrompts.contains { $0.format == .split })
+    }
+
+    func testContextAwarePromptSelectionAndTomorrowOpener() throws {
+        let engine = PromptAndTemplateEngine()
+        let state = PromptUserState()
+        let weekday = LocalDay(year: 2026, month: 12, day: 22) // Tuesday
+
+        let morningPick = engine.promptOfTheDay(for: weekday, state: state, hour: 8)
+        XCTAssertTrue(morningPick.timeWindows.contains(.morning))
+
+        let eveningPick = engine.promptOfTheDay(for: weekday, state: state, hour: 21)
+        XCTAssertTrue(eveningPick.timeWindows.contains(.evening))
+
+        let lowMoodPick = engine.promptOfTheDay(for: weekday, state: state, hour: 9, moodScore: 1)
+        XCTAssertTrue(lowMoodPick.matchesMood(1))
+
+        let stem = DiaryPrompt(id: "s1", category: .quickStarts, text: "I remember…", effort: .low, format: .stem)
+        XCTAssertEqual(stem.renderedInsertionMarkdown(), "I remember ")
+
+        let opener = PromptAndTemplateEngine.extractTomorrowOpener(from: """
+        ### 21:15 — Evening Check-In
+        Good walk after dinner.
+
+        **Tomorrow:** Finish the onboarding screen before noon.
+        """)
+        XCTAssertEqual(opener, "Finish the onboarding screen before noon.")
+
+        // Backwards compatibility for legacy custom prompts
+        let legacyJSON = #"{"id":"custom-1","category":"Deep Self-Reflection","text":"Old custom","isCustom":true}"#
+        let decoded = try JSONDecoder().decode(DiaryPrompt.self, from: Data(legacyJSON.utf8))
+        XCTAssertEqual(decoded.category, .blindSpots)
+        XCTAssertEqual(decoded.effort, .medium)
+        XCTAssertEqual(decoded.format, .question)
     }
 
     func testSQLiteFTS5Search() throws {

@@ -84,6 +84,13 @@ public struct EntryEditorContainerView: View {
                         lineSpacing: appState.settings.lineSpacing,
                         isSprintFlowActive: appState.isSprintFlowActive,
                         typewriterScrolling: appState.settings.typewriterScrolling,
+                        placeholder: entry.day == appState.logicalToday
+                            ? "Just start — or press Tab to write on today’s prompt…"
+                            : "Start writing…",
+                        focusRequestID: appState.editorFocusRequestID,
+                        onAcceptPromptTab: entry.day == appState.logicalToday
+                            ? { appState.insertPrompt(appState.activeDailyPrompt) }
+                            : nil,
                         onImportMediaFile: { url in
                             appState.importMediaFile(from: url)
                         },

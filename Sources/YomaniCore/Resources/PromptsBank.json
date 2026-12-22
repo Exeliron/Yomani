@@ -1,3122 +1,1823 @@
 [
   {
-    "id": "morning-001",
-    "category": "Morning Intention",
-    "text": "What is the single most important thing on your mind this morning, and why does it matter today?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-002",
-    "category": "Morning Intention",
-    "text": "If today could only succeed in one meaningful way, what would that look like?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-003",
-    "category": "Morning Intention",
-    "text": "What kind of energy do you want to bring into the first room you walk into today?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-004",
-    "category": "Morning Intention",
-    "text": "What small friction or errand has been quietly nagging at you that you can clear before noon?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-005",
-    "category": "Morning Intention",
-    "text": "How does your body feel right now—rested, tense, restless, heavy—and what is it asking for?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-006",
-    "category": "Morning Intention",
-    "text": "What is one expectation you can soften today so you move with more ease?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-007",
-    "category": "Morning Intention",
-    "text": "Who could benefit from a kind word, a quick check-in, or your full attention today?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-008",
-    "category": "Morning Intention",
-    "text": "What are you tempted to rush through today that deserves to be done slowly?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-009",
-    "category": "Morning Intention",
-    "text": "If you observed yourself from the outside this morning, what gentle advice would you offer?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-010",
-    "category": "Morning Intention",
-    "text": "What is one distraction you can intentionally leave closed until your main work is done?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-011",
-    "category": "Morning Intention",
-    "text": "What does a good enough version of today look like—not a perfect one?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-012",
-    "category": "Morning Intention",
-    "text": "What unfinished conversation or loose end from yesterday is still occupying mental RAM?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-013",
-    "category": "Morning Intention",
-    "text": "What small pleasure can you anchor somewhere in the middle of today's schedule?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-014",
-    "category": "Morning Intention",
-    "text": "Where are you likely to lose patience today, and how do you want to respond instead?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-015",
-    "category": "Morning Intention",
-    "text": "What would make tonight's version of you quietly proud of how you spent today?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-016",
-    "category": "Morning Intention",
-    "text": "What truth are you carrying into this morning that you haven't said out loud yet?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-017",
-    "category": "Morning Intention",
-    "text": "If you had to choose one word to act as your compass today, what word is it and why?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-018",
-    "category": "Morning Intention",
-    "text": "What is something you've been postponing because it feels bigger in your head than it is?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-019",
-    "category": "Morning Intention",
-    "text": "How did you sleep, and what lingered from your dreams or late-night thoughts?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-020",
-    "category": "Morning Intention",
-    "text": "What boundary do you need to protect today to keep your focus and mood intact?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-021",
-    "category": "Morning Intention",
-    "text": "What is one thing you are genuinely curious about as this day begins?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-022",
-    "category": "Morning Intention",
-    "text": "Where in today's calendar can you create ten minutes of unscheduled breathing room?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-023",
-    "category": "Morning Intention",
-    "text": "What story are you already telling yourself about how today will go—and is it actually true?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-024",
-    "category": "Morning Intention",
-    "text": "What skill or habit are you quietly casting a vote for today?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-025",
-    "category": "Morning Intention",
-    "text": "If today were a chapter in a book about this season of your life, what would its title be?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-026",
-    "category": "Morning Intention",
-    "text": "What is one way you can make a hard task 20% lighter or more enjoyable today?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-027",
-    "category": "Morning Intention",
-    "text": "Who or what are you grateful to wake up beside, near, or connected to this morning?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-028",
-    "category": "Morning Intention",
-    "text": "What are three small wins that are completely within your control before sunset?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-029",
-    "category": "Morning Intention",
-    "text": "What worry can you write down right now and leave on the page instead of carrying all day?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-030",
-    "category": "Morning Intention",
-    "text": "What does courage look like on an ordinary day like today?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-031",
-    "category": "Morning Intention",
-    "text": "If you stopped trying to optimize today and simply lived it attentively, what would change?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-032",
-    "category": "Morning Intention",
-    "text": "What part of your morning routine grounds you most—and what part feels rushed?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-033",
-    "category": "Morning Intention",
-    "text": "What decision are you sitting on today that needs clarity rather than more delay?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-034",
-    "category": "Morning Intention",
-    "text": "How can you be slightly kinder to yourself when things inevitably don't go to plan today?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-035",
-    "category": "Morning Intention",
-    "text": "What is one honest compliment you could give yourself before the day even starts?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-036",
-    "category": "Morning Intention",
-    "text": "What noise—news, notifications, comparisons—can you mute until evening?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-037",
-    "category": "Morning Intention",
-    "text": "What creative idea or side curiosity deserves even fifteen minutes of daylight today?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-038",
-    "category": "Morning Intention",
-    "text": "If you treat today as an experiment rather than a test, what are you testing?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-039",
-    "category": "Morning Intention",
-    "text": "What is something ordinary around you this morning that you usually overlook?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-040",
-    "category": "Morning Intention",
-    "text": "Where are you overcomplicating something that actually has a simple first step?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-041",
-    "category": "Morning Intention",
-    "text": "What promise did you make to yourself recently that you can honor today?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-042",
-    "category": "Morning Intention",
-    "text": "How do you want to feel when you close your laptop or finish your work today?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-043",
-    "category": "Morning Intention",
-    "text": "What is one assumption you're making about today's meetings or plans that might be wrong?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-044",
-    "category": "Morning Intention",
-    "text": "What small act of care—water, sunlight, a walk, stretching—will shift your whole afternoon?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-045",
-    "category": "Morning Intention",
-    "text": "What are you excited to learn, build, or notice before this day ends?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-046",
-    "category": "Morning Intention",
-    "text": "If someone asked 'What really matters to you today?' and waited past the polite answer, what would you say?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-047",
-    "category": "Morning Intention",
-    "text": "What weight from last week do you have permission to set down this morning?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-048",
-    "category": "Morning Intention",
-    "text": "What would today feel like if you moved at 85% speed with 100% presence?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-049",
-    "category": "Morning Intention",
-    "text": "What is one question you want to keep quietly in the back of your mind all day?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-050",
-    "category": "Morning Intention",
-    "text": "What small detail of this morning's light, weather, or sound do you want to remember?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-051",
-    "category": "Morning Intention",
-    "text": "What is the very first domino that, once knocked over, makes the rest of today easier?",
-    "isCustom": false
-  },
-  {
-    "id": "morning-052",
-    "category": "Morning Intention",
-    "text": "If today surprises you, how do you want to meet the unexpected?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-001",
-    "category": "Evening Unwind",
-    "text": "What moment from today would you want to remember five years from now?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-002",
-    "category": "Evening Unwind",
-    "text": "Where did today actually surprise you—for better or for worse?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-003",
-    "category": "Evening Unwind",
-    "text": "What drained your energy most today, and what quietly refilled it?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-004",
-    "category": "Evening Unwind",
-    "text": "What is one thing you handled better today than you would have a year ago?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-005",
-    "category": "Evening Unwind",
-    "text": "If you could replay one ten-minute stretch of today, which would it be and why?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-006",
-    "category": "Evening Unwind",
-    "text": "What conversation from today is still echoing in your head tonight?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-007",
-    "category": "Evening Unwind",
-    "text": "What did you leave unfinished today that is safe to release until tomorrow?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-008",
-    "category": "Evening Unwind",
-    "text": "What small detail—a flavor, a joke, a face, a street corner—made today distinctly today?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-009",
-    "category": "Evening Unwind",
-    "text": "Where did you feel most like yourself today?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-010",
-    "category": "Evening Unwind",
-    "text": "Where did you feel slightly out of alignment or performing for others today?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-011",
-    "category": "Evening Unwind",
-    "text": "What is something you learned today, however small or unexpected?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-012",
-    "category": "Evening Unwind",
-    "text": "What tension are you still holding in your shoulders, jaw, or thoughts right now?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-013",
-    "category": "Evening Unwind",
-    "text": "Who made your day measurably easier or warmer today?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-014",
-    "category": "Evening Unwind",
-    "text": "What did you worry about this morning that turned out completely fine by tonight?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-015",
-    "category": "Evening Unwind",
-    "text": "What mistake or awkward moment from today can you forgive yourself for before sleeping?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-016",
-    "category": "Evening Unwind",
-    "text": "When did time fly today, and when did it crawl?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-017",
-    "category": "Evening Unwind",
-    "text": "What did you say 'yes' to today that you wish had been a 'no'—or vice versa?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-018",
-    "category": "Evening Unwind",
-    "text": "What single sentence captures the emotional weather of your day?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-019",
-    "category": "Evening Unwind",
-    "text": "How did your habits show up today—what helped you keep them or what got in the way?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-020",
-    "category": "Evening Unwind",
-    "text": "What thought kept circling back whenever your mind had a quiet second today?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-021",
-    "category": "Evening Unwind",
-    "text": "What is one thing you accomplished today that you barely paused to acknowledge?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-022",
-    "category": "Evening Unwind",
-    "text": "Did you move your body, breathe fresh air, or look up at the sky today? How did it feel?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-023",
-    "category": "Evening Unwind",
-    "text": "What news, media, or screen time affected your mood today more than you noticed?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-024",
-    "category": "Evening Unwind",
-    "text": "If today were a lesson, what was it trying to teach you?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-025",
-    "category": "Evening Unwind",
-    "text": "What are you looking forward to—even slightly—when you wake up tomorrow?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-026",
-    "category": "Evening Unwind",
-    "text": "What did you notice about someone else today that deepened your empathy for them?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-027",
-    "category": "Evening Unwind",
-    "text": "Where did you choose comfort over growth today, or growth over comfort?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-028",
-    "category": "Evening Unwind",
-    "text": "What felt unexpectedly peaceful about today?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-029",
-    "category": "Evening Unwind",
-    "text": "What question is still open tonight that you can let your subconscious work on while you sleep?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-030",
-    "category": "Evening Unwind",
-    "text": "If you had to give today a soundtrack of one song, which song fits and why?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-031",
-    "category": "Evening Unwind",
-    "text": "What small act of discipline paid off by the end of the day?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-032",
-    "category": "Evening Unwind",
-    "text": "What made you laugh, smile, or exhale deeply today?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-033",
-    "category": "Evening Unwind",
-    "text": "What assumption got challenged or updated today?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-034",
-    "category": "Evening Unwind",
-    "text": "How well did you protect your attention today compared to yesterday?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-035",
-    "category": "Evening Unwind",
-    "text": "What would you tell a close friend if they had the exact day you just had?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-036",
-    "category": "Evening Unwind",
-    "text": "What part of today felt truly alive, and how can you invite more of it this week?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-037",
-    "category": "Evening Unwind",
-    "text": "What was the hardest ten minutes of your day, and how did you get through it?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-038",
-    "category": "Evening Unwind",
-    "text": "What tiny win deserves to be recorded so it doesn't vanish into routine?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-039",
-    "category": "Evening Unwind",
-    "text": "What did you consume today (food, podcasts, articles, conversations) that nourished you?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-040",
-    "category": "Evening Unwind",
-    "text": "Is there anyone you owe a quick thank-you, apology, or follow-up tomorrow?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-041",
-    "category": "Evening Unwind",
-    "text": "What pattern from your past showed up briefly today, and did you catch it?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-042",
-    "category": "Evening Unwind",
-    "text": "What feels lighter tonight than it did this morning?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-043",
-    "category": "Evening Unwind",
-    "text": "What feels heavier tonight, and what is one honest step toward easing it?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-044",
-    "category": "Evening Unwind",
-    "text": "What did your mood chart look like across morning, afternoon, and evening today?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-045",
-    "category": "Evening Unwind",
-    "text": "What quiet boundary did you honor today?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-046",
-    "category": "Evening Unwind",
-    "text": "If you could bottle one feeling from today for a future rainy week, which one?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-047",
-    "category": "Evening Unwind",
-    "text": "What did you avoid looking at today that deserves five gentle minutes on the page now?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-048",
-    "category": "Evening Unwind",
-    "text": "How present were you with the people you actually saw or spoke with today?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-049",
-    "category": "Evening Unwind",
-    "text": "What part of tonight can you slow down so you end the day intentionally?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-050",
-    "category": "Evening Unwind",
-    "text": "What are three specific things from today that went right?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-051",
-    "category": "Evening Unwind",
-    "text": "What does your mind need to put down on paper so it can actually rest tonight?",
-    "isCustom": false
-  },
-  {
-    "id": "evening-052",
-    "category": "Evening Unwind",
-    "text": "Close the chapter on today: what are you leaving behind, and what are you taking with you?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-001",
-    "category": "Deep Self-Reflection",
-    "text": "What belief about yourself have you quietly outgrown, even if your habits haven't caught up yet?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-002",
-    "category": "Deep Self-Reflection",
-    "text": "What part of your life looks impressive from the outside but feels hollow on the inside—or vice versa?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-003",
-    "category": "Deep Self-Reflection",
-    "text": "When do you feel most unmistakably yourself, without editing or performing?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-004",
-    "category": "Deep Self-Reflection",
-    "text": "What truth do you already know in your gut that you've been waiting for permission to act on?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-005",
-    "category": "Deep Self-Reflection",
-    "text": "What season of life are you in right now, and what does this season actually ask of you?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-006",
-    "category": "Deep Self-Reflection",
-    "text": "What are you tolerating right now that is slowly eroding your energy?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-007",
-    "category": "Deep Self-Reflection",
-    "text": "How have your priorities shifted over the past two years, and what sparked the shift?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-008",
-    "category": "Deep Self-Reflection",
-    "text": "What version of success were you chasing five years ago that no longer excites you?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-009",
-    "category": "Deep Self-Reflection",
-    "text": "What fear wears the disguise of 'being practical' or 'being responsible' in your life?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-010",
-    "category": "Deep Self-Reflection",
-    "text": "If nobody would ever know or applaud, what would you still spend your time building or doing?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-011",
-    "category": "Deep Self-Reflection",
-    "text": "What recurring problem keeps showing up in different costumes across the chapters of your life?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-012",
-    "category": "Deep Self-Reflection",
-    "text": "What quality do you admire deeply in others that you secretly possess—or secretly resist developing?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-013",
-    "category": "Deep Self-Reflection",
-    "text": "What do you run toward when you feel overwhelmed, and does it actually restore you?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-014",
-    "category": "Deep Self-Reflection",
-    "text": "What does 'enough' look like for you right now—in work, money, recognition, and pace?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-015",
-    "category": "Deep Self-Reflection",
-    "text": "What younger version of you would be astonished by something you now take for granted?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-016",
-    "category": "Deep Self-Reflection",
-    "text": "What promise to yourself have you kept quietly for years without anyone noticing?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-017",
-    "category": "Deep Self-Reflection",
-    "text": "Where in your life are you waiting to be rescued instead of choosing?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-018",
-    "category": "Deep Self-Reflection",
-    "text": "What trade-off are you currently making with your time, and are you genuinely okay with it?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-019",
-    "category": "Deep Self-Reflection",
-    "text": "What makes you lose track of time in a way that leaves you energized rather than numb?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-020",
-    "category": "Deep Self-Reflection",
-    "text": "What hard truth would a fiercely loving mentor tell you about your current direction?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-021",
-    "category": "Deep Self-Reflection",
-    "text": "How do you usually respond to uncertainty—control, avoidance, curiosity, or action?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-022",
-    "category": "Deep Self-Reflection",
-    "text": "What identity label are you clinging to that might be keeping you smaller than you are?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-023",
-    "category": "Deep Self-Reflection",
-    "text": "What is something you changed your mind about recently that took real humility?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-024",
-    "category": "Deep Self-Reflection",
-    "text": "If you zoomed out ten years from today, what current stress will look tiny—and what will look pivotal?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-025",
-    "category": "Deep Self-Reflection",
-    "text": "What kind of ancestor, partner, friend, or builder are your daily habits quietly shaping you into?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-026",
-    "category": "Deep Self-Reflection",
-    "text": "What makes you feel envious, and what unmet desire is that envy pointing toward?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-027",
-    "category": "Deep Self-Reflection",
-    "text": "Where in your life do you confuse motion with meaningful progress?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-028",
-    "category": "Deep Self-Reflection",
-    "text": "What part of your story do you still hesitate to tell honestly, even to yourself?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-029",
-    "category": "Deep Self-Reflection",
-    "text": "What does genuine rest feel like for you—not collapse, not scrolling, actual restoration?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-030",
-    "category": "Deep Self-Reflection",
-    "text": "What value do you claim is top-three for you, and does your calendar back it up?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-031",
-    "category": "Deep Self-Reflection",
-    "text": "What small rebellion against expectations made your life better?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-032",
-    "category": "Deep Self-Reflection",
-    "text": "If you stripped away your job title and accomplishments, who is left—and do you like that person?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-033",
-    "category": "Deep Self-Reflection",
-    "text": "What decision are you afraid of regretting more: trying and stumbling, or never knowing?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-034",
-    "category": "Deep Self-Reflection",
-    "text": "What kind of solitude heals you, and what kind isolates you?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-035",
-    "category": "Deep Self-Reflection",
-    "text": "What emotional habit did you learn growing up that once protected you but no longer fits?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-036",
-    "category": "Deep Self-Reflection",
-    "text": "What does freedom mean to you at this exact stage of life?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-037",
-    "category": "Deep Self-Reflection",
-    "text": "When was the last time you felt genuine awe, and what opened that door?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-038",
-    "category": "Deep Self-Reflection",
-    "text": "What are you trying to prove, and to whom?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-039",
-    "category": "Deep Self-Reflection",
-    "text": "What chapter of your life feels ready to be thanked and gently closed?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-040",
-    "category": "Deep Self-Reflection",
-    "text": "What would change if you trusted that you could handle whatever comes next?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-041",
-    "category": "Deep Self-Reflection",
-    "text": "What do you secretly wish someone would ask you about?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-042",
-    "category": "Deep Self-Reflection",
-    "text": "Where are you being overly harsh on yourself in a way you would never tolerate toward a friend?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-043",
-    "category": "Deep Self-Reflection",
-    "text": "What is a compliment you have trouble receiving, and why?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-044",
-    "category": "Deep Self-Reflection",
-    "text": "What does your ideal ordinary Tuesday look like three years from now?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-045",
-    "category": "Deep Self-Reflection",
-    "text": "What quiet joy have you been postponing until 'things calm down'?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-046",
-    "category": "Deep Self-Reflection",
-    "text": "What boundary, once set, changed your self-respect permanently?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-047",
-    "category": "Deep Self-Reflection",
-    "text": "What part of yourself comes alive only when you're in a different city or environment?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-048",
-    "category": "Deep Self-Reflection",
-    "text": "What question are you living inside right now that doesn't have an immediate answer?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-049",
-    "category": "Deep Self-Reflection",
-    "text": "What does maturity look like for you this year compared to last year?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-050",
-    "category": "Deep Self-Reflection",
-    "text": "If your life right now were an honest mirror, what is it reflecting back to you?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-051",
-    "category": "Deep Self-Reflection",
-    "text": "What is one area where you need less advice and more quiet honesty?",
-    "isCustom": false
-  },
-  {
-    "id": "deep-052",
-    "category": "Deep Self-Reflection",
-    "text": "What are you becoming—and do you want to keep heading in that direction?",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-001",
-    "category": "750-Word Kickstarters",
-    "text": "Start with 'Right now, honestly...' and do not lift your fingers from the keyboard for five full minutes.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-002",
-    "category": "750-Word Kickstarters",
-    "text": "Dump every open tab in your brain onto the page right now—tasks, worries, half-ideas, feelings—in no order.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-003",
-    "category": "750-Word Kickstarters",
-    "text": "Write a completely unfiltered letter to yourself six months from now about where things truly stand today.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-004",
-    "category": "750-Word Kickstarters",
-    "text": "Describe your last 24 hours like a movie scene: sights, smells, weather, dialogue, and the inner monologue nobody heard.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-005",
-    "category": "750-Word Kickstarters",
-    "text": "What is the thing you keep thinking about in the shower or right before sleep? Unpack every layer of it here.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-006",
-    "category": "750-Word Kickstarters",
-    "text": "Start with 'I don't really know what to write today, except...' and follow wherever the second sentence leads.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-007",
-    "category": "750-Word Kickstarters",
-    "text": "Pick one decision sitting on your desk and argue both sides as passionately and honestly as possible.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-008",
-    "category": "750-Word Kickstarters",
-    "text": "Write about a memory that randomly popped into your head this week and trace why your mind pulled it up.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-009",
-    "category": "750-Word Kickstarters",
-    "text": "List ten tiny things currently annoying you, then pick the most revealing one and dig underneath it.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-010",
-    "category": "750-Word Kickstarters",
-    "text": "Imagine you have a completely free, unscheduled day with zero obligations tomorrow. Narrate it hour by hour.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-011",
-    "category": "750-Word Kickstarters",
-    "text": "Write down a conversation you wish you could have—with someone in your life, someone from your past, or yourself.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-012",
-    "category": "750-Word Kickstarters",
-    "text": "Take the emotion you feel strongest right now and interview it: when did it arrive, what does it want, what is it protecting?",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-013",
-    "category": "750-Word Kickstarters",
-    "text": "Describe the room you are sitting in right now in rich detail, then zoom out to the city, then to your headspace.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-014",
-    "category": "750-Word Kickstarters",
-    "text": "Write out your current 'state of the union' across five pillars: health, work, relationships, mind, and fun.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-015",
-    "category": "750-Word Kickstarters",
-    "text": "Start with 'The truth I've been dancing around lately is...' and write three uninterrupted paragraphs.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-016",
-    "category": "750-Word Kickstarters",
-    "text": "Walk through a recent moment where you felt a sudden spike of joy or irritation, slow it down frame by frame.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-017",
-    "category": "750-Word Kickstarters",
-    "text": "What are five things you believed five years ago that you now see completely differently? Explain each one.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-018",
-    "category": "750-Word Kickstarters",
-    "text": "Write a candid review of the past 30 days as if you were an observant biographer studying your life.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-019",
-    "category": "750-Word Kickstarters",
-    "text": "Pick one object within arm's reach and write the full story of how it ended up in your life.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-020",
-    "category": "750-Word Kickstarters",
-    "text": "Start with 'If I'm being brutally honest about my energy lately...' and explore what's really going on.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-021",
-    "category": "750-Word Kickstarters",
-    "text": "Brainstorm twenty wild, realistic, or tiny things you'd love to experience in the next three years—then circle three.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-022",
-    "category": "750-Word Kickstarters",
-    "text": "Write about a place you haven't visited in years that still lives vividly in your memory.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-023",
-    "category": "750-Word Kickstarters",
-    "text": "Narrate a crossroads from your past and imagine the alternate timeline if you had turned the other way.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-024",
-    "category": "750-Word Kickstarters",
-    "text": "What is something you're currently learning or struggling to master? Teach it to a beginner on this page.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-025",
-    "category": "750-Word Kickstarters",
-    "text": "Start with 'Something I rarely admit is...' and let the page hold it without judgment.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-026",
-    "category": "750-Word Kickstarters",
-    "text": "Write a detailed owner's manual for yourself: how you thrive, what breaks you, and what brings you back.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-027",
-    "category": "750-Word Kickstarters",
-    "text": "Think of the last book, film, article, or podcast that stuck with you—why did it hit a nerve right now?",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-028",
-    "category": "750-Word Kickstarters",
-    "text": "Describe three people who shaped who you are today, and one specific moment with each of them.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-029",
-    "category": "750-Word Kickstarters",
-    "text": "Write about money, ambition, or security with zero polish: what actually makes you feel safe or anxious?",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-030",
-    "category": "750-Word Kickstarters",
-    "text": "Start with 'Here is what is actually going well right now, even if my brain forgets...' and refuse to stop at three items.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-031",
-    "category": "750-Word Kickstarters",
-    "text": "Write an unsent thank-you note to someone who helped you at a pivotal moment and never knew how much it mattered.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-032",
-    "category": "750-Word Kickstarters",
-    "text": "Explore a project or dream you abandoned once: was letting it go wise, or does a spark of it still want life?",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-033",
-    "category": "750-Word Kickstarters",
-    "text": "Describe your relationship with time right now—does it feel abundant, scarce, rushed, or borrowed?",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-034",
-    "category": "750-Word Kickstarters",
-    "text": "Write down every question currently swirling in your head without trying to answer them—then pick the boldest one and explore it.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-035",
-    "category": "750-Word Kickstarters",
-    "text": "Start with 'If I stripped all the noise out of this month, here are the only three things that matter...'",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-036",
-    "category": "750-Word Kickstarters",
-    "text": "Recall a day in your life that turned out completely different from how it started—tell the whole story.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-037",
-    "category": "750-Word Kickstarters",
-    "text": "Write about your body and health over the past year as a story of partnership, neglect, or repair.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-038",
-    "category": "750-Word Kickstarters",
-    "text": "What does your inner critic sound like today? Put its exact words in quotes, then write a calm rebuttal.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-039",
-    "category": "750-Word Kickstarters",
-    "text": "Imagine explaining your current daily life to your 16-year-old self—what would confuse them, and what would thrill them?",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-040",
-    "category": "750-Word Kickstarters",
-    "text": "Write about a habit you built (or broke) and the invisible identity shift that happened underneath it.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-041",
-    "category": "750-Word Kickstarters",
-    "text": "Start with 'What I actually want—before I edit it to sound reasonable—is...'",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-042",
-    "category": "750-Word Kickstarters",
-    "text": "Describe the weather, season, and rhythm of this month and how they quietly shape your mood and creativity.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-043",
-    "category": "750-Word Kickstarters",
-    "text": "Pick one recurring tension in your week and design three radically different ways you could handle it next time.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-044",
-    "category": "750-Word Kickstarters",
-    "text": "Write about the last time you felt genuinely proud of yourself when nobody else was watching.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-045",
-    "category": "750-Word Kickstarters",
-    "text": "Trace a single hour of today in slow motion—what were you thinking beneath what you were doing?",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-046",
-    "category": "750-Word Kickstarters",
-    "text": "Write a manifesto of ten personal rules you want to live by for the rest of this year.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-047",
-    "category": "750-Word Kickstarters",
-    "text": "Start with 'Lately I've been noticing...' and follow every small observation without censoring or polishing.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-048",
-    "category": "750-Word Kickstarters",
-    "text": "Tell the story of a friendship that evolved, deepened, or drifted—and what it taught you about connection.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-049",
-    "category": "750-Word Kickstarters",
-    "text": "Write about something you're scared to fail at, then walk through what actually happens even if it flops.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-050",
-    "category": "750-Word Kickstarters",
-    "text": "Describe a meal, walk, or trip from memory using all five senses until you can almost feel yourself back there.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-051",
-    "category": "750-Word Kickstarters",
-    "text": "Start with 'If today were the turning point I didn't realize was happening...' and write forward from there.",
-    "isCustom": false
-  },
-  {
-    "id": "kickstart-052",
-    "category": "750-Word Kickstarters",
-    "text": "Keep typing for 750 words straight about whatever is right in front of your mind—zero backspace, zero editing.",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-001",
-    "category": "Stoic & Philosophical",
-    "text": "Separate today's worries into two columns: what is completely within your control, and what is not.",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-002",
-    "category": "Stoic & Philosophical",
-    "text": "What obstacle in front of you right now could become the exact training ground you need?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-003",
-    "category": "Stoic & Philosophical",
-    "text": "If you lost something you currently take for granted for one week, how differently would you appreciate it today?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-004",
-    "category": "Stoic & Philosophical",
-    "text": "Where are you suffering more in imagination than in reality right now?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-005",
-    "category": "Stoic & Philosophical",
-    "text": "Marcus Aurelius reminded himself each morning that he would meet difficult people—how can you meet friction with steadiness today?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-006",
-    "category": "Stoic & Philosophical",
-    "text": "What external approval, metric, or outcome are you letting dictate your inner peace?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-007",
-    "category": "Stoic & Philosophical",
-    "text": "If you treated today as if it were borrowed rather than guaranteed, how would you spend the next four hours?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-008",
-    "category": "Stoic & Philosophical",
-    "text": "Where are you confusing a preference ('I'd like this to happen') with a catastrophe ('I can't be okay unless it does')?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-009",
-    "category": "Stoic & Philosophical",
-    "text": "What is the simplest, most virtuous action available to you in the hardest situation you face this week?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-010",
-    "category": "Stoic & Philosophical",
-    "text": "Recall a past crisis that felt unbearable at the time—how did you survive it, and what did it forge in you?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-011",
-    "category": "Stoic & Philosophical",
-    "text": "Where in your day are you trading calm judgment for reactive speed?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-012",
-    "category": "Stoic & Philosophical",
-    "text": "Seneca wrote that we waste life by postponing living—what are you deferring until some imaginary future date?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-013",
-    "category": "Stoic & Philosophical",
-    "text": "What would a wise, unhurried version of yourself do with the exact problem on your desk right now?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-014",
-    "category": "Stoic & Philosophical",
-    "text": "How can you practice 'amor fati'—not just tolerating, but making creative use of—something unplanned this week?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-015",
-    "category": "Stoic & Philosophical",
-    "text": "Where are you complaining about a condition you have the quiet power to change?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-016",
-    "category": "Stoic & Philosophical",
-    "text": "What luxury or convenience could you voluntarily go without for a day to remember your own resilience?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-017",
-    "category": "Stoic & Philosophical",
-    "text": "When someone irritates you today, what might they be carrying or misunderstanding that you cannot see?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-018",
-    "category": "Stoic & Philosophical",
-    "text": "What does temperance—knowing when enough is enough—look like in your work, screens, or habits today?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-019",
-    "category": "Stoic & Philosophical",
-    "text": "If your character were judged solely by how you behave when inconvenienced, what would today reveal?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-020",
-    "category": "Stoic & Philosophical",
-    "text": "What transient trend or status game are you tempted to play that won't matter in five years?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-021",
-    "category": "Stoic & Philosophical",
-    "text": "Write a brief 'view from above': picture your desk, your neighborhood, the coast, the planet—how big is today's worry now?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-022",
-    "category": "Stoic & Philosophical",
-    "text": "Where are you letting yesterday's regret or tomorrow's anxiety steal today's clarity?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-023",
-    "category": "Stoic & Philosophical",
-    "text": "What hard truth are you avoiding because comfort feels safer in the short term?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-024",
-    "category": "Stoic & Philosophical",
-    "text": "Epictetus taught that events don't upset us, our judgments about them do—what judgment can you re-examine tonight?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-025",
-    "category": "Stoic & Philosophical",
-    "text": "What is one duty or responsibility you've been resisting that you could meet cleanly and without drama?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-026",
-    "category": "Stoic & Philosophical",
-    "text": "How does remembering mortality sharpen—rather than darken—what you choose to care about today?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-027",
-    "category": "Stoic & Philosophical",
-    "text": "Where did anger or impatience cost you more than the original annoyance?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-028",
-    "category": "Stoic & Philosophical",
-    "text": "What principle would you refuse to compromise even if nobody found out?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-029",
-    "category": "Stoic & Philosophical",
-    "text": "How can you bring more curiosity and less defensiveness to your next disagreement?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-030",
-    "category": "Stoic & Philosophical",
-    "text": "What small discomfort can you lean into voluntarily today to strengthen your steadiness?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-031",
-    "category": "Stoic & Philosophical",
-    "text": "If you could only carry three philosophical reminders in your pocket for life, what would they be?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-032",
-    "category": "Stoic & Philosophical",
-    "text": "Where in your life do you need more patience—allowing a seed to grow without digging it up every morning?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-033",
-    "category": "Stoic & Philosophical",
-    "text": "What does courage mean when there's no audience and no applause?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-034",
-    "category": "Stoic & Philosophical",
-    "text": "How do you distinguish between genuine humility and shrinking yourself out of fear?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-035",
-    "category": "Stoic & Philosophical",
-    "text": "What is one possession, commitment, or mental clutter item that owns more of you than you own of it?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-036",
-    "category": "Stoic & Philosophical",
-    "text": "When you feel rushed, ask: who decided this pace, and is the urgency real?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-037",
-    "category": "Stoic & Philosophical",
-    "text": "What would happen if you answered today's sharpest critic—internal or external—with quiet calm instead of heat?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-038",
-    "category": "Stoic & Philosophical",
-    "text": "Write about a person whose steadiness under pressure you admire; what habit makes them that way?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-039",
-    "category": "Stoic & Philosophical",
-    "text": "Where are you demanding fairness from the universe instead of focusing on your own response?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-040",
-    "category": "Stoic & Philosophical",
-    "text": "What does justice—treating others with honesty and generosity—look like in one concrete relationship today?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-041",
-    "category": "Stoic & Philosophical",
-    "text": "If you stripped away every excuse around a habit you want, what single honest fact remains?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-042",
-    "category": "Stoic & Philosophical",
-    "text": "How can you be both deeply ambitious and deeply content with where you already stand?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-043",
-    "category": "Stoic & Philosophical",
-    "text": "What is something you once thought was bad luck that turned out to be a quiet blessing?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-044",
-    "category": "Stoic & Philosophical",
-    "text": "Where are you trying to control another person's reaction instead of owning your own integrity?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-045",
-    "category": "Stoic & Philosophical",
-    "text": "What quiet craft or discipline brings order to your mind when the world feels chaotic?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-046",
-    "category": "Stoic & Philosophical",
-    "text": "How well did your actions today align with the values you claim to hold?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-047",
-    "category": "Stoic & Philosophical",
-    "text": "What is one opinion you hold strongly that might benefit from holding a little more lightly?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-048",
-    "category": "Stoic & Philosophical",
-    "text": "If wisdom is knowing what to overlook, what small slight or flaw can you overlook gracefully today?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-049",
-    "category": "Stoic & Philosophical",
-    "text": "What does a well-lived day actually require—and how little of it costs money?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-050",
-    "category": "Stoic & Philosophical",
-    "text": "Where can you replace judgment with observation today?",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-051",
-    "category": "Stoic & Philosophical",
-    "text": "Write your own short Stoic meditation to read the next time you feel overwhelmed.",
-    "isCustom": false
-  },
-  {
-    "id": "stoic-052",
-    "category": "Stoic & Philosophical",
-    "text": "At the end of the day, what was truly yours—and what was merely on loan?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-001",
-    "category": "Gratitude & Savoring",
-    "text": "Name five tiny, hyper-specific things from today that were quietly wonderful (no clichés allowed).",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-002",
-    "category": "Gratitude & Savoring",
-    "text": "Who is someone whose quiet reliability makes your life work smoothly, and when did you last tell them?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-003",
-    "category": "Gratitude & Savoring",
-    "text": "What physical ability or sensory experience did you enjoy today that you rarely pause to thank?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-004",
-    "category": "Gratitude & Savoring",
-    "text": "Recall a meal, cup of coffee, or snack recently that tasted unexpectedly amazing—savor the details.",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-005",
-    "category": "Gratitude & Savoring",
-    "text": "What past version of yourself deserves a genuine thank-you for a hard choice they made?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-006",
-    "category": "Gratitude & Savoring",
-    "text": "What piece of technology, tool, or everyday object saved you real time or frustration this week?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-007",
-    "category": "Gratitude & Savoring",
-    "text": "What memory from the past twelve months still warms you the second you recall it?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-008",
-    "category": "Gratitude & Savoring",
-    "text": "Look around your immediate space: what three things reflect a life you once hoped to have?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-009",
-    "category": "Gratitude & Savoring",
-    "text": "Who taught you something years ago that you still use almost every single week?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-010",
-    "category": "Gratitude & Savoring",
-    "text": "What weather, light, tree, or slice of nature caught your eye recently?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-011",
-    "category": "Gratitude & Savoring",
-    "text": "What problem do you *not* have today that you used to pray would resolve?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-012",
-    "category": "Gratitude & Savoring",
-    "text": "Think of a song, book, or piece of art that arrived at the exact right moment in your life.",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-013",
-    "category": "Gratitude & Savoring",
-    "text": "What small kindness from a stranger or acquaintance brightened your week?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-014",
-    "category": "Gratitude & Savoring",
-    "text": "What part of your current routine will you probably miss nostalgically ten years from now?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-015",
-    "category": "Gratitude & Savoring",
-    "text": "Who can you text, laugh with, or sit in comfortable silence beside without explaining yourself?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-016",
-    "category": "Gratitude & Savoring",
-    "text": "What challenge from your past left you with a strength or friendship you wouldn't trade?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-017",
-    "category": "Gratitude & Savoring",
-    "text": "What corner of your home feels safest and most like yours—and why?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-018",
-    "category": "Gratitude & Savoring",
-    "text": "What skill do you now do effortlessly that once felt impossible to learn?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-019",
-    "category": "Gratitude & Savoring",
-    "text": "Recall a recent laugh that caught you completely off guard.",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-020",
-    "category": "Gratitude & Savoring",
-    "text": "What freedom do you have today—in how you work, think, travel, or choose—that is worth honoring?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-021",
-    "category": "Gratitude & Savoring",
-    "text": "What ordinary moment this week deserves to be framed like a photograph in your mind?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-022",
-    "category": "Gratitude & Savoring",
-    "text": "Who believed in you early on before you fully believed in yourself?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-023",
-    "category": "Gratitude & Savoring",
-    "text": "What scent, sound, or texture immediately brings you calm?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-024",
-    "category": "Gratitude & Savoring",
-    "text": "What unexpected detour in your life led to something or someone you now love?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-025",
-    "category": "Gratitude & Savoring",
-    "text": "Write about a favorite local spot—a café, bench, trail, or beach—and why you love returning there.",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-026",
-    "category": "Gratitude & Savoring",
-    "text": "What piece of good news, big or small, arrived in your circle recently?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-027",
-    "category": "Gratitude & Savoring",
-    "text": "What boundary or 'no' from your past protected space for something wonderful today?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-028",
-    "category": "Gratitude & Savoring",
-    "text": "What part of getting older are you genuinely grateful for?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-029",
-    "category": "Gratitude & Savoring",
-    "text": "Think of three people who would pick up the phone if you truly needed help—write a line about each.",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-030",
-    "category": "Gratitude & Savoring",
-    "text": "What book, podcast, or conversation expanded your world recently?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-031",
-    "category": "Gratitude & Savoring",
-    "text": "What small ritual in your week (Friday dinner, morning walk, Shabbat quiet) anchors you?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-032",
-    "category": "Gratitude & Savoring",
-    "text": "What part of your work or craft still sparks genuine satisfaction when it clicks?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-033",
-    "category": "Gratitude & Savoring",
-    "text": "Recall a moment of unexpected beauty during an otherwise mundane errand or commute.",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-034",
-    "category": "Gratitude & Savoring",
-    "text": "What health win—a good night's sleep, a strong walk, a clear mind—can you celebrate today?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-035",
-    "category": "Gratitude & Savoring",
-    "text": "Who in your family or chosen family brings a distinct warmth that nobody else can replicate?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-036",
-    "category": "Gratitude & Savoring",
-    "text": "What mistake ended up steering you away from the wrong path?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-037",
-    "category": "Gratitude & Savoring",
-    "text": "What season of the year makes you feel most alive, and what tiny hint of it do you love?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-038",
-    "category": "Gratitude & Savoring",
-    "text": "Write a gratitude paragraph for something that hasn't even fully blossomed yet—a seed already planted.",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-039",
-    "category": "Gratitude & Savoring",
-    "text": "What quiet privilege of your daily life do you want to notice more consciously this week?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-040",
-    "category": "Gratitude & Savoring",
-    "text": "Recall a trip or afternoon adventure whose memory still feels vivid.",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-041",
-    "category": "Gratitude & Savoring",
-    "text": "What trait in yourself—your curiosity, humor, persistence, sensitivity—are you glad to carry?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-042",
-    "category": "Gratitude & Savoring",
-    "text": "What tiny upgrade to your daily environment recently brought disproportionate joy?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-043",
-    "category": "Gratitude & Savoring",
-    "text": "Who made you feel genuinely seen or understood lately?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-044",
-    "category": "Gratitude & Savoring",
-    "text": "What simple pleasure costs almost nothing yet reliably lifts your spirits?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-045",
-    "category": "Gratitude & Savoring",
-    "text": "Think back to a hard season you survived—what are you grateful to have on the other side of it?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-046",
-    "category": "Gratitude & Savoring",
-    "text": "What piece of music or silence healed a rough mood recently?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-047",
-    "category": "Gratitude & Savoring",
-    "text": "What opportunity sitting in front of you right now would have thrilled you three years ago?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-048",
-    "category": "Gratitude & Savoring",
-    "text": "What tiny detail of today's sky, air, or evening light made you pause?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-049",
-    "category": "Gratitude & Savoring",
-    "text": "Who deserves an unexpected note of appreciation from you this week?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-050",
-    "category": "Gratitude & Savoring",
-    "text": "What aspect of your community, city, or culture feels like home to you?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-051",
-    "category": "Gratitude & Savoring",
-    "text": "If today were someone else's dream day, which parts of it would they notice first?",
-    "isCustom": false
-  },
-  {
-    "id": "gratitude-052",
-    "category": "Gratitude & Savoring",
-    "text": "End with three sentences starting with 'I'm genuinely glad that...'",
-    "isCustom": false
-  },
-  {
-    "id": "relations-001",
-    "category": "Relationships & People",
-    "text": "Who has been on your mind lately that you haven't reached out to in too long?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-002",
-    "category": "Relationships & People",
-    "text": "What relationship in your life feels effortless and nourishing—and what makes it work?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-003",
-    "category": "Relationships & People",
-    "text": "Where is there an unspoken tension with someone you care about that clarity could soften?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-004",
-    "category": "Relationships & People",
-    "text": "How well do you actually listen when the people closest to you are talking—without preparing your reply?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-005",
-    "category": "Relationships & People",
-    "text": "Who brings out the most playful, curious, or honest version of you?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-006",
-    "category": "Relationships & People",
-    "text": "What expectation are you silently holding of someone that you've never clearly communicated?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-007",
-    "category": "Relationships & People",
-    "text": "Describe a small gesture from someone you love that meant far more than they realized.",
-    "isCustom": false
-  },
-  {
-    "id": "relations-008",
-    "category": "Relationships & People",
-    "text": "Where in a relationship are you keeping score instead of choosing generosity or an honest boundary?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-009",
-    "category": "Relationships & People",
-    "text": "What kind of friend have you been over the last three months—and how do you want to show up next?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-010",
-    "category": "Relationships & People",
-    "text": "Who in your life is going through a hard chapter right now and needs presence more than advice?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-011",
-    "category": "Relationships & People",
-    "text": "What pattern do you notice in how you handle conflict—withdraw, appease, defend, or engage?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-012",
-    "category": "Relationships & People",
-    "text": "Write about someone you disagree with sharply who still taught you something valuable.",
-    "isCustom": false
-  },
-  {
-    "id": "relations-013",
-    "category": "Relationships & People",
-    "text": "What family dynamic or inherited habit are you consciously trying to evolve?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-014",
-    "category": "Relationships & People",
-    "text": "When was the last time you felt deeply understood by another human being? Describe that moment.",
-    "isCustom": false
-  },
-  {
-    "id": "relations-015",
-    "category": "Relationships & People",
-    "text": "What boundary with a friend, colleague, or relative would actually make the relationship healthier?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-016",
-    "category": "Relationships & People",
-    "text": "Who do you admire from afar, and what specific quality in how they treat people stands out?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-017",
-    "category": "Relationships & People",
-    "text": "What apology have you been hesitant to give—or what forgiveness are you ready to offer for your own peace?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-018",
-    "category": "Relationships & People",
-    "text": "How do you usually ask for help, and why is it easy or hard for you?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-019",
-    "category": "Relationships & People",
-    "text": "Write about a mentor, teacher, or elder whose voice still echoes in your best decisions.",
-    "isCustom": false
-  },
-  {
-    "id": "relations-020",
-    "category": "Relationships & People",
-    "text": "What shared ritual or tradition with people you love do you want to protect or revive?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-021",
-    "category": "Relationships & People",
-    "text": "Where are you trying to earn love or respect through overworking instead of simply being present?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-022",
-    "category": "Relationships & People",
-    "text": "What is one thing you appreciate deeply about your closest person that you rarely say directly?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-023",
-    "category": "Relationships & People",
-    "text": "Who in your life drains you consistently, and what honest adjustment is overdue?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-024",
-    "category": "Relationships & People",
-    "text": "Describe a conversation that unexpectedly shifted how you saw someone.",
-    "isCustom": false
-  },
-  {
-    "id": "relations-025",
-    "category": "Relationships & People",
-    "text": "How do you show care—through words, time, fixing things, gifts—and does it match how your people receive it?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-026",
-    "category": "Relationships & People",
-    "text": "What friendship from an earlier chapter of life do you still carry fondly, even if paths diverged?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-027",
-    "category": "Relationships & People",
-    "text": "When you feel hurt or overlooked, what do you actually need—and do you say it clearly?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-028",
-    "category": "Relationships & People",
-    "text": "Who could you invite for a simple walk, coffee, or dinner in the next two weeks?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-029",
-    "category": "Relationships & People",
-    "text": "What have you learned about trust—building it, losing it, or repairing it?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-030",
-    "category": "Relationships & People",
-    "text": "Where do you hold back your real opinion to keep the peace, and what is the hidden cost?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-031",
-    "category": "Relationships & People",
-    "text": "Write about a person who makes every room warmer simply by walking into it.",
-    "isCustom": false
-  },
-  {
-    "id": "relations-032",
-    "category": "Relationships & People",
-    "text": "What does loyalty mean to you, and when has it been tested?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-033",
-    "category": "Relationships & People",
-    "text": "How has your definition of a great friendship or partnership matured over the last decade?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-034",
-    "category": "Relationships & People",
-    "text": "Who is someone younger than you that you've learned something genuine from?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-035",
-    "category": "Relationships & People",
-    "text": "What memory with someone you love always makes both of you laugh?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-036",
-    "category": "Relationships & People",
-    "text": "Where can you replace mind-reading with a simple, direct question this week?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-037",
-    "category": "Relationships & People",
-    "text": "What role do you tend to play in groups—organizer, listener, comedian, observer—and does it still fit?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-038",
-    "category": "Relationships & People",
-    "text": "Who have you been subtly taking for granted because they're always there?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-039",
-    "category": "Relationships & People",
-    "text": "Write about a moment of awkward honesty that actually brought two people closer.",
-    "isCustom": false
-  },
-  {
-    "id": "relations-040",
-    "category": "Relationships & People",
-    "text": "What kind of community or circle of peers do you crave more of in this season?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-041",
-    "category": "Relationships & People",
-    "text": "How do you repair things quickly after snapping or being impatient with someone you love?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-042",
-    "category": "Relationships & People",
-    "text": "What story from a parent, grandparent, or older friend should you ask them to tell while you can?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-043",
-    "category": "Relationships & People",
-    "text": "Where are you trying to change someone instead of deciding how you want to relate to who they actually are?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-044",
-    "category": "Relationships & People",
-    "text": "What is the best piece of relationship advice you've ever lived—not just read?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-045",
-    "category": "Relationships & People",
-    "text": "Who do you feel completely safe failing in front of?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-046",
-    "category": "Relationships & People",
-    "text": "What small surprise or thoughtful note could make someone's entire week?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-047",
-    "category": "Relationships & People",
-    "text": "When do you crave connection most, and when do you genuinely need solo recharge?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-048",
-    "category": "Relationships & People",
-    "text": "What quality are you learning to cherish more in people as you get older?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-049",
-    "category": "Relationships & People",
-    "text": "Describe a recent moment of teamwork or collaboration that felt genuinely great.",
-    "isCustom": false
-  },
-  {
-    "id": "relations-050",
-    "category": "Relationships & People",
-    "text": "If someone close to you read a candid portrait of how much they mean to you, what would be in it?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-051",
-    "category": "Relationships & People",
-    "text": "What conversation have you been putting off that would take ten uncomfortable minutes and save months of friction?",
-    "isCustom": false
-  },
-  {
-    "id": "relations-052",
-    "category": "Relationships & People",
-    "text": "Who walked alongside you during a defining chapter of your life—honor them on the page today.",
-    "isCustom": false
-  },
-  {
-    "id": "work-001",
-    "category": "Work & Creativity",
-    "text": "What part of your work lately gives you genuine energy, and what part feels like pure friction?",
-    "isCustom": false
-  },
-  {
-    "id": "work-002",
-    "category": "Work & Creativity",
-    "text": "If you could spend 80% of your week on one problem or craft, which one would it be?",
-    "isCustom": false
-  },
-  {
-    "id": "work-003",
-    "category": "Work & Creativity",
-    "text": "What creative idea has been tapping you on the shoulder for months waiting for a first messy draft?",
-    "isCustom": false
-  },
-  {
-    "id": "work-004",
-    "category": "Work & Creativity",
-    "text": "Where are you polishing low-leverage details to avoid tackling the scary, high-impact work?",
-    "isCustom": false
-  },
-  {
-    "id": "work-005",
-    "category": "Work & Creativity",
-    "text": "What does 'deep work' actually look like in your day—and what interrupts it most?",
-    "isCustom": false
-  },
-  {
-    "id": "work-006",
-    "category": "Work & Creativity",
-    "text": "What project from the past year are you proudest of, and what made it click?",
-    "isCustom": false
-  },
-  {
-    "id": "work-007",
-    "category": "Work & Creativity",
-    "text": "If you knew this next experiment couldn't damage your reputation, what bold thing would you build or try?",
-    "isCustom": false
-  },
-  {
-    "id": "work-008",
-    "category": "Work & Creativity",
-    "text": "What skill, if improved by 30% over the next six months, would transform your career or craft?",
-    "isCustom": false
-  },
-  {
-    "id": "work-009",
-    "category": "Work & Creativity",
-    "text": "Where are you confusing being busy with creating real value?",
-    "isCustom": false
-  },
-  {
-    "id": "work-010",
-    "category": "Work & Creativity",
-    "text": "Describe the best collaborator, leader, or maker you've ever worked with—what did they do differently?",
-    "isCustom": false
-  },
-  {
-    "id": "work-011",
-    "category": "Work & Creativity",
-    "text": "What 'good enough to ship' thing are you holding back out of perfectionism?",
-    "isCustom": false
-  },
-  {
-    "id": "work-012",
-    "category": "Work & Creativity",
-    "text": "When do your sharpest ideas actually show up—walks, showers, early morning, late night—and how do you capture them?",
-    "isCustom": false
-  },
-  {
-    "id": "work-013",
-    "category": "Work & Creativity",
-    "text": "What problem in your own daily life is begging for a better tool, system, or solution?",
-    "isCustom": false
-  },
-  {
-    "id": "work-014",
-    "category": "Work & Creativity",
-    "text": "What are you currently saying yes to at work that dilutes your real mission?",
-    "isCustom": false
-  },
-  {
-    "id": "work-015",
-    "category": "Work & Creativity",
-    "text": "If you started your current role or project from scratch today with everything you know now, what would you cut?",
-    "isCustom": false
-  },
-  {
-    "id": "work-016",
-    "category": "Work & Creativity",
-    "text": "What piece of feedback stung at first but quietly made your work noticeably better?",
-    "isCustom": false
-  },
-  {
-    "id": "work-017",
-    "category": "Work & Creativity",
-    "text": "Where are you borrowing someone else's definition of ambition instead of designing your own?",
-    "isCustom": false
-  },
-  {
-    "id": "work-018",
-    "category": "Work & Creativity",
-    "text": "What does sustainable pace look like for you so you don't sprint into burnout every quarter?",
-    "isCustom": false
-  },
-  {
-    "id": "work-019",
-    "category": "Work & Creativity",
-    "text": "Write out a messy brainstorm for something you want to make—zero self-criticism allowed.",
-    "isCustom": false
-  },
-  {
-    "id": "work-020",
-    "category": "Work & Creativity",
-    "text": "What tedious recurring task could you simplify, automate, delegate, or drop entirely?",
-    "isCustom": false
-  },
-  {
-    "id": "work-021",
-    "category": "Work & Creativity",
-    "text": "Who is doing work in your field (or outside it) that genuinely inspires your taste and standards?",
-    "isCustom": false
-  },
-  {
-    "id": "work-022",
-    "category": "Work & Creativity",
-    "text": "What failure or dead-end project taught you something no success ever could?",
-    "isCustom": false
-  },
-  {
-    "id": "work-023",
-    "category": "Work & Creativity",
-    "text": "How do you protect creative curiosity when deadlines and metrics are loud?",
-    "isCustom": false
-  },
-  {
-    "id": "work-024",
-    "category": "Work & Creativity",
-    "text": "What would your work look like if you optimized for craft and pride rather than speed alone?",
-    "isCustom": false
-  },
-  {
-    "id": "work-025",
-    "category": "Work & Creativity",
-    "text": "What conversation with a peer, mentor, or customer could unlock a bottleneck you've been stuck on?",
-    "isCustom": false
-  },
-  {
-    "id": "work-026",
-    "category": "Work & Creativity",
-    "text": "Describe a time you were completely absorbed in flow—what conditions made that possible?",
-    "isCustom": false
-  },
-  {
-    "id": "work-027",
-    "category": "Work & Creativity",
-    "text": "What small side project or hobby purely for play (not monetization!) would recharge your creativity?",
-    "isCustom": false
-  },
-  {
-    "id": "work-028",
-    "category": "Work & Creativity",
-    "text": "Where are you waiting for certainty before taking a tiny, reversible step?",
-    "isCustom": false
-  },
-  {
-    "id": "work-029",
-    "category": "Work & Creativity",
-    "text": "What is the hardest honest question about your current career trajectory right now?",
-    "isCustom": false
-  },
-  {
-    "id": "work-030",
-    "category": "Work & Creativity",
-    "text": "How do you know when a project is truly finished versus when you're just tired of it?",
-    "isCustom": false
-  },
-  {
-    "id": "work-031",
-    "category": "Work & Creativity",
-    "text": "What book, essay, or artifact shaped how you think about making great things?",
-    "isCustom": false
-  },
-  {
-    "id": "work-032",
-    "category": "Work & Creativity",
-    "text": "If you had to teach a 30-minute workshop on something you know deeply, what would the outline be?",
-    "isCustom": false
-  },
-  {
-    "id": "work-033",
-    "category": "Work & Creativity",
-    "text": "What boundary between work and personal life has blurred lately, and how do you restore it?",
-    "isCustom": false
-  },
-  {
-    "id": "work-034",
-    "category": "Work & Creativity",
-    "text": "Where can you introduce more playfulness or experimentation into a routine task this week?",
-    "isCustom": false
-  },
-  {
-    "id": "work-035",
-    "category": "Work & Creativity",
-    "text": "What metric are you obsessing over that doesn't actually measure what matters?",
-    "isCustom": false
-  },
-  {
-    "id": "work-036",
-    "category": "Work & Creativity",
-    "text": "Write a candid post-mortem on your last month of work: keep, stop, start.",
-    "isCustom": false
-  },
-  {
-    "id": "work-037",
-    "category": "Work & Creativity",
-    "text": "What unfinished draft or repo on your computer still has real magic inside it?",
-    "isCustom": false
-  },
-  {
-    "id": "work-038",
-    "category": "Work & Creativity",
-    "text": "How do you recharge your taste—reading, museums, design, nature, conversations?",
-    "isCustom": false
-  },
-  {
-    "id": "work-039",
-    "category": "Work & Creativity",
-    "text": "What kind of problems do you secretly love solving even when they're messy?",
-    "isCustom": false
-  },
-  {
-    "id": "work-040",
-    "category": "Work & Creativity",
-    "text": "Where are you underselling your own insight or staying quiet in rooms where your voice matters?",
-    "isCustom": false
-  },
-  {
-    "id": "work-041",
-    "category": "Work & Creativity",
-    "text": "What does 'mastery' look like to you five years from now?",
-    "isCustom": false
-  },
-  {
-    "id": "work-042",
-    "category": "Work & Creativity",
-    "text": "What simple system or checklist would remove 50% of the daily cognitive drag from your work?",
-    "isCustom": false
-  },
-  {
-    "id": "work-043",
-    "category": "Work & Creativity",
-    "text": "Who benefits directly when you do your best work—picture one real human being.",
-    "isCustom": false
-  },
-  {
-    "id": "work-044",
-    "category": "Work & Creativity",
-    "text": "What creative risk paid off for you in the past, and what made you take it?",
-    "isCustom": false
-  },
-  {
-    "id": "work-045",
-    "category": "Work & Creativity",
-    "text": "Where are you letting imposter syndrome narrate a story that your actual track record disproves?",
-    "isCustom": false
-  },
-  {
-    "id": "work-046",
-    "category": "Work & Creativity",
-    "text": "What is one tiny prototype, sketch, or outline you can complete in 45 minutes today?",
-    "isCustom": false
-  },
-  {
-    "id": "work-047",
-    "category": "Work & Creativity",
-    "text": "How does your physical workspace affect your focus and mood—what one tweak would elevate it?",
-    "isCustom": false
-  },
-  {
-    "id": "work-048",
-    "category": "Work & Creativity",
-    "text": "What legacy of work do you want to look back on with quiet satisfaction?",
-    "isCustom": false
-  },
-  {
-    "id": "work-049",
-    "category": "Work & Creativity",
-    "text": "If you took a 3-month sabbatical tomorrow, what would you read, build, or explore first?",
-    "isCustom": false
-  },
-  {
-    "id": "work-050",
-    "category": "Work & Creativity",
-    "text": "What intersection of two seemingly unrelated interests gives you an unusual edge?",
-    "isCustom": false
-  },
-  {
-    "id": "work-051",
-    "category": "Work & Creativity",
-    "text": "What are you learning right now that feels clumsy—and how can you celebrate being a beginner again?",
-    "isCustom": false
-  },
-  {
-    "id": "work-052",
-    "category": "Work & Creativity",
-    "text": "Name the single highest-leverage move in front of you this week and break down its first 15 minutes.",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-001",
-    "category": "Stress & Shadow Work",
-    "text": "What is currently making you anxious—and if you name the worst-case scenario plainly, what actually happens next?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-002",
-    "category": "Stress & Shadow Work",
-    "text": "Where in your body do you feel stress first, and what is your earliest warning sign of overload?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-003",
-    "category": "Stress & Shadow Work",
-    "text": "What emotion have you been trying to outrun with productivity, scrolling, or busyness lately?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-004",
-    "category": "Stress & Shadow Work",
-    "text": "When you snap, shut down, or procrastinate, what feeling is usually hiding one layer underneath?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-005",
-    "category": "Stress & Shadow Work",
-    "text": "What part of yourself do you try hardest to hide so people won't judge you?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-006",
-    "category": "Stress & Shadow Work",
-    "text": "Write directly to your inner critic: what is it trying to protect you from, and why are its methods backfiring?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-007",
-    "category": "Stress & Shadow Work",
-    "text": "What resentment are you still carrying that is quietly costing you more than the other person?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-008",
-    "category": "Stress & Shadow Work",
-    "text": "Where in your life do you feel trapped—and what is one tiny sliver of agency you still hold there?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-009",
-    "category": "Stress & Shadow Work",
-    "text": "What triggers an outsized reaction in you (an 8/10 response to a 2/10 event), and what old memory does it echo?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-010",
-    "category": "Stress & Shadow Work",
-    "text": "What are you grieving right now—even something small, like a plan, a season, or an expectation that didn't happen?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-011",
-    "category": "Stress & Shadow Work",
-    "text": "When you feel 'behind' in life, whose invisible timeline are you measuring yourself against?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-012",
-    "category": "Stress & Shadow Work",
-    "text": "What comforting bad habit do you reach for under stress, and what healthier comfort could replace it once?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-013",
-    "category": "Stress & Shadow Work",
-    "text": "What truth feels uncomfortable to admit because admitting it means something has to change?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-014",
-    "category": "Stress & Shadow Work",
-    "text": "Describe a recent moment of shame or embarrassment with total compassion, as if comforting a child.",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-015",
-    "category": "Stress & Shadow Work",
-    "text": "Where are you over-functioning or taking responsibility for things that aren't actually yours to carry?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-016",
-    "category": "Stress & Shadow Work",
-    "text": "What boundary did you let slide recently, and how did your body tell you afterward?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-017",
-    "category": "Stress & Shadow Work",
-    "text": "If your current stress could speak one blunt sentence to you, what would it say?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-018",
-    "category": "Stress & Shadow Work",
-    "text": "What fear of rejection, failure, or being 'too much' shaped a choice you made this week?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-019",
-    "category": "Stress & Shadow Work",
-    "text": "Where are you seeking control over tiny things because a bigger area feels uncertain?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-020",
-    "category": "Stress & Shadow Work",
-    "text": "What happens inside you when everything goes completely quiet and there are no tasks left?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-021",
-    "category": "Stress & Shadow Work",
-    "text": "Write about a jealousy you felt recently without shaming yourself—what does it reveal that you deeply want?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-022",
-    "category": "Stress & Shadow Work",
-    "text": "What apology do you still owe yourself for how hard you pushed during a rough season?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-023",
-    "category": "Stress & Shadow Work",
-    "text": "What story about being 'not enough' keeps replaying, and what three concrete facts contradict it?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-024",
-    "category": "Stress & Shadow Work",
-    "text": "When you feel overwhelmed, what is the smallest possible next action that restores a sense of ground?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-025",
-    "category": "Stress & Shadow Work",
-    "text": "What conversation, bill, email, or task has grown monstrous simply because you've avoided opening it?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-026",
-    "category": "Stress & Shadow Work",
-    "text": "How do you tell the difference between genuine intuition warning you and ordinary anxiety making noise?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-027",
-    "category": "Stress & Shadow Work",
-    "text": "What mask do you wear most often—the strong one, the easygoing one, the achiever—and when is it exhausting?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-028",
-    "category": "Stress & Shadow Work",
-    "text": "Write about a disappointment you brushed past too quickly without letting yourself feel it.",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-029",
-    "category": "Stress & Shadow Work",
-    "text": "What perfectionist standard is quietly strangling your joy right now?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-030",
-    "category": "Stress & Shadow Work",
-    "text": "When did you last feel genuinely overwhelmed, and what actually helped bring your nervous system back down?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-031",
-    "category": "Stress & Shadow Work",
-    "text": "What part of your shadow—anger, ambition, selfishness, sadness—needs a healthy voice instead of suppression?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-032",
-    "category": "Stress & Shadow Work",
-    "text": "Where are you saying 'I'm fine' when you're actually tired, lonely, or stretched thin?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-033",
-    "category": "Stress & Shadow Work",
-    "text": "What worst-case scenario from the past year never happened—and how much energy did you pay in advance?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-034",
-    "category": "Stress & Shadow Work",
-    "text": "If you dropped the fight against how you feel right now and simply let the feeling sit beside you for five minutes, what shifts?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-035",
-    "category": "Stress & Shadow Work",
-    "text": "What relationship or commitment feels heavier every time you think about it?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-036",
-    "category": "Stress & Shadow Work",
-    "text": "How does lack of sleep, movement, or sunlight distort your emotional outlook—and is that playing a role today?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-037",
-    "category": "Stress & Shadow Work",
-    "text": "What old wound still gets poked occasionally, and how are you gentler with it now than before?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-038",
-    "category": "Stress & Shadow Work",
-    "text": "Write an honest inventory of what is genuinely hard right now—no forced silver linings.",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-039",
-    "category": "Stress & Shadow Work",
-    "text": "What would asking for support look like this week if you didn't treat needing help as weakness?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-040",
-    "category": "Stress & Shadow Work",
-    "text": "Where are you punishing yourself for not knowing earlier what you only learned through experience?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-041",
-    "category": "Stress & Shadow Work",
-    "text": "What comparison trap (social media, peers, past self) reliably steals your peace?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-042",
-    "category": "Stress & Shadow Work",
-    "text": "When anxiety spirals at night, what grounding truth can you leave here for yourself to re-read?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-043",
-    "category": "Stress & Shadow Work",
-    "text": "What part of your life needs compassion right now rather than another discipline hack?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-044",
-    "category": "Stress & Shadow Work",
-    "text": "What does burnout look like in its early stages for you, and are any of those lights blinking today?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-045",
-    "category": "Stress & Shadow Work",
-    "text": "Name three things that are *not* emergencies, even though your nervous system is treating them like ones.",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-046",
-    "category": "Stress & Shadow Work",
-    "text": "What painful experience taught you a boundary you will never compromise again?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-047",
-    "category": "Stress & Shadow Work",
-    "text": "Where are you clinging to certainty in a situation that simply requires patience?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-048",
-    "category": "Stress & Shadow Work",
-    "text": "What would it feel like to forgive yourself completely for one lingering regret?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-049",
-    "category": "Stress & Shadow Work",
-    "text": "What drains your emotional battery fastest in a single afternoon, and how can you buffer it?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-050",
-    "category": "Stress & Shadow Work",
-    "text": "If you treated your mind like a tired friend who just walked ten miles, what would you offer it tonight?",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-051",
-    "category": "Stress & Shadow Work",
-    "text": "Write down everything that feels heavy right now, then circle the single piece you can influence tomorrow.",
-    "isCustom": false
-  },
-  {
-    "id": "shadow-052",
-    "category": "Stress & Shadow Work",
-    "text": "What quiet proof do you have that you are stronger and more adaptable than your anxiety claims?",
-    "isCustom": false
-  },
-  {
-    "id": "review-001",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "Looking across this past Sunday–Saturday week, what single moment stands out brightest?",
-    "isCustom": false
-  },
-  {
-    "id": "review-002",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What gave you the most momentum this week, and how can you repeat it next week?",
-    "isCustom": false
-  },
-  {
-    "id": "review-003",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "Where did your time actually go this week compared to where you intended it to go?",
-    "isCustom": false
-  },
-  {
-    "id": "review-004",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "Which habit felt effortless this week, and which one needs a smaller or smarter trigger?",
-    "isCustom": false
-  },
-  {
-    "id": "review-005",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What was the biggest lesson or plot twist of the past seven days?",
-    "isCustom": false
-  },
-  {
-    "id": "review-006",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "If you gave this week a chapter title and a 1–5 rating, what would they be and why?",
-    "isCustom": false
-  },
-  {
-    "id": "review-007",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What loose end from this week deserves to be closed cleanly on Sunday morning?",
-    "isCustom": false
-  },
-  {
-    "id": "review-008",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "Who were the standout people in your week—who lifted you up or needed you?",
-    "isCustom": false
-  },
-  {
-    "id": "review-009",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What pattern do you notice when you scan your mood scores from the last seven days?",
-    "isCustom": false
-  },
-  {
-    "id": "review-010",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What is the single most important focus for next week that would make everything else feel like a bonus?",
-    "isCustom": false
-  },
-  {
-    "id": "review-011",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What drained you unnecessarily this week that you can proactively decline next week?",
-    "isCustom": false
-  },
-  {
-    "id": "review-012",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "Look back at the photos you took this week: what story do they tell that your task list missed?",
-    "isCustom": false
-  },
-  {
-    "id": "review-013",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What did you start this week that deserves continued energy—and what should you quietly drop?",
-    "isCustom": false
-  },
-  {
-    "id": "review-014",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "How did your 750-word writing sessions shape your clarity and mood across the week?",
-    "isCustom": false
-  },
-  {
-    "id": "review-015",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What small win from this week would you have completely forgotten if you hadn't written it down?",
-    "isCustom": false
-  },
-  {
-    "id": "review-016",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "As this month wraps up, what felt distinctly different about this month compared to the one before?",
-    "isCustom": false
-  },
-  {
-    "id": "review-017",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What three highlights from this month would make the 'highlight reel' of your year?",
-    "isCustom": false
-  },
-  {
-    "id": "review-018",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What quietly improved in your life over the past 30 days without much fanfare?",
-    "isCustom": false
-  },
-  {
-    "id": "review-019",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What experiment did you run this month—with a habit, schedule, or mindset—and what were the results?",
-    "isCustom": false
-  },
-  {
-    "id": "review-020",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What recurring friction showed up three or more times this month, signaling it needs a real fix?",
-    "isCustom": false
-  },
-  {
-    "id": "review-021",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "How did your energy, sleep, and physical health trend over the past month?",
-    "isCustom": false
-  },
-  {
-    "id": "review-022",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What book, film, conversation, or idea left the deepest mark on you this month?",
-    "isCustom": false
-  },
-  {
-    "id": "review-023",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "Looking back three months ago, what were you worried about then that looks completely different today?",
-    "isCustom": false
-  },
-  {
-    "id": "review-024",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What new season of weather and rhythm is arriving right now, and how do you want to meet it?",
-    "isCustom": false
-  },
-  {
-    "id": "review-025",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What three things do you want to be true by the end of next month?",
-    "isCustom": false
-  },
-  {
-    "id": "review-026",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "Where did you spend money or time this month that brought deep joy—and where did it feel wasted?",
-    "isCustom": false
-  },
-  {
-    "id": "review-027",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What relationship grew warmer this month, and which one deserves intentional care next month?",
-    "isCustom": false
-  },
-  {
-    "id": "review-028",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "Review your starred entries from the past quarter: what themes keep calling to you?",
-    "isCustom": false
-  },
-  {
-    "id": "review-029",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What goal you set earlier this year still feels alive, and what goal deserves an honest retirement?",
-    "isCustom": false
-  },
-  {
-    "id": "review-030",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "How have you grown braver, calmer, or clearer over the last ninety days?",
-    "isCustom": false
-  },
-  {
-    "id": "review-031",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What would you tell yourself at the start of this month if you could send a two-sentence note back?",
-    "isCustom": false
-  },
-  {
-    "id": "review-032",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What routine worked brilliantly this season that might need adjusting for the next season?",
-    "isCustom": false
-  },
-  {
-    "id": "review-033",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "Name three things you want to do *more* of next week and three things you want to do *less* of.",
-    "isCustom": false
-  },
-  {
-    "id": "review-034",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What surprise delight arrived this month that you never could have planned?",
-    "isCustom": false
-  },
-  {
-    "id": "review-035",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What creative or personal milestone moved forward this month, even by 5%?",
-    "isCustom": false
-  },
-  {
-    "id": "review-036",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "If this quarter were a season of a TV show, what was the main storyline and who were the key characters?",
-    "isCustom": false
-  },
-  {
-    "id": "review-037",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What have you been carrying all month that you can consciously leave behind before Sunday begins?",
-    "isCustom": false
-  },
-  {
-    "id": "review-038",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "How well did you balance ambition and genuine rest over the past four weeks?",
-    "isCustom": false
-  },
-  {
-    "id": "review-039",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What place you visited this month or season left an impression you want to preserve?",
-    "isCustom": false
-  },
-  {
-    "id": "review-040",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "Which habit had the strongest visible correlation with your best mood days recently?",
-    "isCustom": false
-  },
-  {
-    "id": "review-041",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What is one bold, slightly uncomfortable thing you want to try before this month ends?",
-    "isCustom": false
-  },
-  {
-    "id": "review-042",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "Look at your annual word count and book milestones: what story is your journal writing this year?",
-    "isCustom": false
-  },
-  {
-    "id": "review-043",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What tradition, trip, or gathering do you want to put on the calendar for the coming season?",
-    "isCustom": false
-  },
-  {
-    "id": "review-044",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What advice would your future December self give you right now about how to spend the next 30 days?",
-    "isCustom": false
-  },
-  {
-    "id": "review-045",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What quiet promise did you keep to yourself this week that built real self-trust?",
-    "isCustom": false
-  },
-  {
-    "id": "review-046",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What unexpected kindness did you give or receive over the past week?",
-    "isCustom": false
-  },
-  {
-    "id": "review-047",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "How aligned did your week feel with your top three values—and what one tweak raises that score?",
-    "isCustom": false
-  },
-  {
-    "id": "review-048",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What felt most like 'home' to you over the past month?",
-    "isCustom": false
-  },
-  {
-    "id": "review-049",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "If you could freeze one afternoon from the past 30 days and revisit it anytime, which one?",
-    "isCustom": false
-  },
-  {
-    "id": "review-050",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "What question do you want to carry into the new week starting Sunday morning?",
-    "isCustom": false
-  },
-  {
-    "id": "review-051",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "Summarize this week in exactly three honest sentences: the high, the hard, and the hope.",
-    "isCustom": false
-  },
+    "id": "daily-001",
+    "category": "Daily Check-In",
+    "text": "What would make today feel like a good day, in one sentence?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "morning"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "daily-002",
+    "category": "Daily Check-In",
+    "text": "What am I already dreading today—and is it actually likely?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "morning"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "daily-003",
+    "category": "Daily Check-In",
+    "text": "When did I feel most like myself today, and when least? What did I avoid?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "daily-004",
+    "category": "Daily Check-In",
+    "text": "If today had a title, what would it be, and why?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "daily-005",
+    "category": "Daily Check-In",
+    "text": "What energized me today? What drained me?",
+    "effort": "Low Energy",
+    "format": "Two-Column Split",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Energized me today:**\n- \n\n**Drained me today:**\n- \n"
+  },
+  {
+    "id": "daily-006",
+    "category": "Daily Check-In",
+    "text": "Paper Prayer: What am I thankful for this morning, and what do I need help with?",
+    "effort": "Low Energy",
+    "format": "Two-Column Split",
+    "timeWindows": [
+      "morning"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Thankful for:**\n- \n\n**Need help with:**\n- \n"
+  },
+  {
+    "id": "daily-007",
+    "category": "Daily Check-In",
+    "text": "What is the one thing I'm tempted to put off until tomorrow that takes under 15 minutes?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "morning"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "daily-008",
+    "category": "Daily Check-In",
+    "text": "What happened today that I wouldn't have predicted when I woke up?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "daily-009",
+    "category": "Daily Check-In",
+    "text": "What did I worry about this morning that turned out completely fine by tonight?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false
+  },
   {
-    "id": "review-052",
-    "category": "Weekly & Seasonal Reviews",
-    "text": "Close the week with gratitude: what are you most thankful for as Shabbat / the weekend settles in?",
+    "id": "daily-010",
+    "category": "Daily Check-In",
+    "text": "Where did I say yes today when I meant no—or no when I meant yes?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "daily-011",
+    "category": "Daily Check-In",
+    "text": "What unfinished thing from yesterday is still taking up background RAM this morning?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "morning"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "daily-012",
+    "category": "Daily Check-In",
+    "text": "What was the hardest ten minutes of today, and how did I get through it?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "daily-013",
+    "category": "Daily Check-In",
+    "text": "What is one expectation I can drop right now so today feels 20% lighter?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "morning"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "daily-014",
+    "category": "Daily Check-In",
+    "text": "When did time fly today, and when did it drag?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "daily-015",
+    "category": "Daily Check-In",
+    "text": "What conversation from today is still replaying in my head—and what did I actually wish I'd said?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "daily-016",
+    "category": "Daily Check-In",
+    "text": "What is one small thing I want to leave on the page tonight so I don't carry it into sleep?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "daily-017",
+    "category": "Daily Check-In",
+    "text": "What do I want to accomplish next? Write tomorrow's opening line before closing today.",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Tomorrow:** "
+  },
+  {
+    "id": "daily-018",
+    "category": "Daily Check-In",
+    "text": "What is the very first domino this morning that makes the rest of the day easier?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "morning"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "daily-019",
+    "category": "Daily Check-In",
+    "text": "Who made my day measurably easier or warmer today—and did I tell them?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "daily-020",
+    "category": "Daily Check-In",
+    "text": "What did I consume today (food, news, podcasts, conversations) that left me better vs. worse?",
+    "effort": "Low Energy",
+    "format": "Two-Column Split",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Nourished me:**\n- \n\n**Left me worse:**\n- \n"
+  },
+  {
+    "id": "daily-021",
+    "category": "Daily Check-In",
+    "text": "What story am I already telling myself about how today will go—and what's one piece of evidence against it?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "morning"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "daily-022",
+    "category": "Daily Check-In",
+    "text": "What small detail—a flavor, a sound, a face, a street corner—made today distinctly today?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "daily-023",
+    "category": "Daily Check-In",
+    "text": "If a close friend had the exact day I just had, what would I tell them tonight?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "daily-024",
+    "category": "Daily Check-In",
+    "text": "What is one thing I'm quietly looking forward to today—even if it's just coffee or a walk?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "morning"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "stem-001",
+    "category": "Quick Starts & Stems",
+    "text": "Right now I'm sitting…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "anytime",
+      "morning",
+      "evening"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "stem-002",
+    "category": "Quick Starts & Stems",
+    "text": "I remember…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "stem-003",
+    "category": "Quick Starts & Stems",
+    "text": "Right now I'm looking at…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "anytime",
+      "morning"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "stem-004",
+    "category": "Quick Starts & Stems",
+    "text": "The light in the room right now looks like…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "morning",
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "stem-005",
+    "category": "Quick Starts & Stems",
+    "text": "The thing I actually don't feel like writing about today is…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "stem-006",
+    "category": "Quick Starts & Stems",
+    "text": "If I'm being completely honest for the next three minutes…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "stem-007",
+    "category": "Quick Starts & Stems",
+    "text": "What's actually taking up space in my head right now is…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "anytime",
+      "morning",
+      "evening"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "stem-008",
+    "category": "Quick Starts & Stems",
+    "text": "Something small I overheard or noticed recently…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "anytime",
+      "evening"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "stem-009",
+    "category": "Quick Starts & Stems",
+    "text": "My body right now feels…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "morning",
+      "evening",
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "stem-010",
+    "category": "Quick Starts & Stems",
+    "text": "The weirdest or funniest thing that happened lately was…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "anytime",
+      "evening"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "stem-011",
+    "category": "Quick Starts & Stems",
+    "text": "I keep coming back to the thought that…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "stem-012",
+    "category": "Quick Starts & Stems",
+    "text": "If I didn't have to sound smart or put-together, I'd say…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "stem-013",
+    "category": "Quick Starts & Stems",
+    "text": "The last thing that genuinely surprised me was…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "stem-014",
+    "category": "Quick Starts & Stems",
+    "text": "Right now I wish someone would just…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "stem-015",
+    "category": "Quick Starts & Stems",
+    "text": "One thing I'm quietly proud of lately, even though nobody noticed…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "anytime",
+      "evening"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "stem-016",
+    "category": "Quick Starts & Stems",
+    "text": "What I actually need right now (not what I think I should want) is…",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "anytime",
+      "morning",
+      "evening"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "stem-017",
+    "category": "Quick Starts & Stems",
+    "text": "Describe the exact room you're in using five concrete details—no interpretation, just facts.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "anytime",
+      "morning"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "> Describe the room you're in using five concrete details.\n\n1. \n2. \n3. \n4. \n5. \n"
+  },
+  {
+    "id": "stem-018",
+    "category": "Quick Starts & Stems",
+    "text": "Set a 5-minute timer. Keep your hand moving without editing—you are free to write the worst junk in the world.",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime",
+      "morning"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "*5 minutes, no editing, worst junk allowed:*\n\n"
+  },
+  {
+    "id": "stem-019",
+    "category": "Quick Starts & Stems",
+    "text": "Start with a plain fact about today (even 'I had a sandwich') and write whatever association shows up next.",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime",
+      "evening"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "Today "
+  },
+  {
+    "id": "stem-020",
+    "category": "Quick Starts & Stems",
+    "text": "A single stray line of dialogue or detail from today worth keeping before it evaporates:",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "evening",
+      "anytime"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "> "
+  },
+  {
+    "id": "list-001",
+    "category": "Low-Energy Lists",
+    "text": "The everyday items you carry, framed as 'loot' you'd drop if you were a video game character.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "anytime",
+      "evening"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**My everyday loot drop:**\n- \n- \n- \n"
+  },
+  {
+    "id": "list-002",
+    "category": "Low-Energy Lists",
+    "text": "Everywhere you've ever slept at least one night—see how many you can remember.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "anytime",
+      "evening"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Places I've slept at least one night:**\n- \n"
+  },
+  {
+    "id": "list-003",
+    "category": "Low-Energy Lists",
+    "text": "Three specific things that went well today—and why each one happened.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Three things that went well today (and why):**\n1.  — *because:* \n2.  — *because:* \n3.  — *because:* \n"
+  },
+  {
+    "id": "list-004",
+    "category": "Low-Energy Lists",
+    "text": "All the small annoying things you've been putting off—just get them out of your head.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "anytime",
+      "morning"
+    ],
+    "isCustom": false,
+    "maxMood": 3,
+    "insertMarkdown": "**Small things I've been putting off:**\n- [ ] \n- [ ] \n- [ ] \n"
+  },
+  {
+    "id": "list-005",
+    "category": "Low-Energy Lists",
+    "text": "Four-Square: 7 things I did, 7 things I saw, 1 thing overheard, 1 question.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "evening",
+      "anytime"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**7 things I did:**\n1. \n2. \n3. \n4. \n5. \n6. \n7. \n\n**7 things I saw:**\n1. \n2. \n3. \n4. \n5. \n6. \n7. \n\n**Overheard:**\n- \n\n**Question:**\n- \n"
+  },
+  {
+    "id": "list-006",
+    "category": "Low-Energy Lists",
+    "text": "Logbook: just the facts of today—who I saw, what I did, what I read or watched.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Saw / spoke with:** \n**Did:** \n**Read / watched / listened to:** \n"
+  },
+  {
+    "id": "list-007",
+    "category": "Low-Energy Lists",
+    "text": "Five tabs open in your brain right now—just name each one in five words or fewer.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "anytime",
+      "morning",
+      "evening"
+    ],
+    "isCustom": false,
+    "maxMood": 3,
+    "insertMarkdown": "**Open brain tabs:**\n1. \n2. \n3. \n4. \n5. \n"
+  },
+  {
+    "id": "list-008",
+    "category": "Low-Energy Lists",
+    "text": "Ten tiny things that reliably make a bad day 10% better.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 3,
+    "insertMarkdown": "**Tiny things that reliably help:**\n1. \n2. \n3. \n"
+  },
+  {
+    "id": "list-009",
+    "category": "Low-Energy Lists",
+    "text": "Things you're currently obsessed with, curious about, or Googling at midnight.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "anytime",
+      "evening"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Current rabbit holes:**\n- \n- \n- \n"
+  },
+  {
+    "id": "list-010",
+    "category": "Low-Energy Lists",
+    "text": "Five sounds, smells, or textures from today—nothing deep, just a sensory snapshot.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "evening",
+      "anytime"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Sensory snapshot of today:**\n- \n- \n- \n- \n- \n"
+  },
+  {
+    "id": "list-011",
+    "category": "Low-Energy Lists",
+    "text": "A list of things you do NOT have to figure out today.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "morning",
+      "evening",
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 3,
+    "insertMarkdown": "**Things I do NOT have to figure out today:**\n- \n- \n- \n"
+  },
+  {
+    "id": "list-012",
+    "category": "Low-Energy Lists",
+    "text": "Meals, snacks, or drinks you've had lately that actually hit the spot.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "anytime",
+      "evening"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Things that hit the spot lately:**\n- \n"
+  },
+  {
+    "id": "list-013",
+    "category": "Low-Energy Lists",
+    "text": "Songs, books, or lines you've saved or replayed this month—and what mood they matched.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "anytime",
+      "evening"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**On repeat lately:**\n- \n"
+  },
+  {
+    "id": "list-014",
+    "category": "Low-Energy Lists",
+    "text": "Five people you're glad exist in your life right now—plus one specific reason for each.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "anytime",
+      "evening"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Glad they exist:**\n1.  — \n2.  — \n3.  — \n4.  — \n5.  — \n"
+  },
+  {
+    "id": "list-015",
+    "category": "Low-Energy Lists",
+    "text": "Things you've changed your mind about in the last few years.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Things I changed my mind about:**\n- \n- \n- \n"
+  },
+  {
+    "id": "list-016",
+    "category": "Low-Energy Lists",
+    "text": "Your current 'starter pack'—five objects, habits, or phrases that sum up this exact month of your life.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "anytime",
+      "weekly"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**This month's starter pack:**\n1. \n2. \n3. \n4. \n5. \n"
+  },
+  {
+    "id": "list-017",
+    "category": "Low-Energy Lists",
+    "text": "Three things that felt heavier than they needed to be today, and one tiny way to make tomorrow easier.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false,
+    "maxMood": 3,
+    "insertMarkdown": "**Heavier than needed:**\n- \n- \n- \n\n**One tiny tweak for tomorrow:**\n- \n"
+  },
+  {
+    "id": "list-018",
+    "category": "Low-Energy Lists",
+    "text": "Unpopular opinions or harmless hills you're willing to die on.",
+    "effort": "Low Energy",
+    "format": "Quick List",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Harmless hills I'll die on:**\n- \n- \n- \n"
+  },
+  {
+    "id": "blind-001",
+    "category": "Blind Spots & Honesty",
+    "text": "What's a rehearsed story you've told about yourself that's no longer true? Rewrite it to reflect who you are right now.",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-002",
+    "category": "Blind Spots & Honesty",
+    "text": "What uncomfortable conversation do you need to have—and what are you hoping happens if you keep avoiding it?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-003",
+    "category": "Blind Spots & Honesty",
+    "text": "Is there someone you are secretly seeking approval from? Why them? What would getting their approval actually change?",
+    "effort": "Deep",
+    "format": "Two-Step",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Whose approval am I secretly seeking, and why them?**\n\n\n**What would actually change if I got it?**\n\n"
+  },
+  {
+    "id": "blind-004",
+    "category": "Blind Spots & Honesty",
+    "text": "What is a made-up rule about your life that you are applying to yourself? How has it held you back?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-005",
+    "category": "Blind Spots & Honesty",
+    "text": "Which of my inner critic's rules would I never apply to someone I love?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "blind-006",
+    "category": "Blind Spots & Honesty",
+    "text": "What assumption did I make today that turned out to be wrong?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "evening",
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-007",
+    "category": "Blind Spots & Honesty",
+    "text": "What is a question that you are really scared to know the answer to?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-008",
+    "category": "Blind Spots & Honesty",
+    "text": "What's the text you wanted to send to the group chat (or one person) but didn't? Why?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime",
+      "evening"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-009",
+    "category": "Blind Spots & Honesty",
+    "text": "Where am I pretending to be 'confused' when I actually already know what I want to do?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-010",
+    "category": "Blind Spots & Honesty",
+    "text": "What am I complaining about repeatedly without taking the obvious step to change it?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-011",
+    "category": "Blind Spots & Honesty",
+    "text": "What part of my life looks good from the outside right now, and how does it actually feel from the inside?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-012",
+    "category": "Blind Spots & Honesty",
+    "text": "What fear in my life wears the disguise of 'being practical' or 'being responsible'?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-013",
+    "category": "Blind Spots & Honesty",
+    "text": "When did I recently perform or edit myself to keep the peace—and what did it cost me?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "evening",
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-014",
+    "category": "Blind Spots & Honesty",
+    "text": "What makes me feel a flash of envy lately, and what specific unmet want is it pointing at?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-015",
+    "category": "Blind Spots & Honesty",
+    "text": "What am I tolerating right now that is quietly draining my battery every week?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-016",
+    "category": "Blind Spots & Honesty",
+    "text": "If someone watched a silent video of my last week (no thoughts, only actions), what would they conclude my top priority is?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "weekly",
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-017",
+    "category": "Blind Spots & Honesty",
+    "text": "What is one apology, thank-you, or honest 'no' I've been sitting on for too long?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-018",
+    "category": "Blind Spots & Honesty",
+    "text": "Where am I confusing being busy with moving forward?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime",
+      "morning"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-019",
+    "category": "Blind Spots & Honesty",
+    "text": "What compliment do I brush off—and why is it hard to let it land?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-020",
+    "category": "Blind Spots & Honesty",
+    "text": "What habit or coping mechanism used to protect me, but mostly gets in the way now?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-021",
+    "category": "Blind Spots & Honesty",
+    "text": "What am I waiting for permission to do—and who do I think is supposed to grant it?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "blind-022",
+    "category": "Blind Spots & Honesty",
+    "text": "What did I recently blame on 'not having time' that was actually about fear, boredom, or not caring enough?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "emo-001",
+    "category": "Anxious, Angry & Change",
+    "text": "Anxious: What exactly am I afraid will happen? Followed by: What would I tell a friend who wrote this?",
+    "effort": "Standard",
+    "format": "Two-Step",
+    "timeWindows": [
+      "anytime",
+      "morning",
+      "evening"
+    ],
+    "isCustom": false,
+    "maxMood": 3,
+    "insertMarkdown": "**What exactly am I afraid will happen?**\n\n\n**What would I tell a friend who wrote this?**\n\n"
+  },
+  {
+    "id": "emo-002",
+    "category": "Anxious, Angry & Change",
+    "text": "Underneath the worry: Write the surface worry, then keep asking 'And if that happened, what would it mean?' until you hit the core fear.",
+    "effort": "Standard",
+    "format": "Two-Step",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 3,
+    "insertMarkdown": "**Surface worry:** \n\n**And if that happened, what would it mean?**\n- \n- \n- \n\n**Core fear:** "
+  },
+  {
+    "id": "emo-003",
+    "category": "Anxious, Angry & Change",
+    "text": "Angry: What line did someone cross? Have I ever actually told them where that line is?",
+    "effort": "Standard",
+    "format": "Two-Step",
+    "timeWindows": [
+      "anytime",
+      "evening"
+    ],
+    "isCustom": false,
+    "maxMood": 3,
+    "insertMarkdown": "**What line got crossed?**\n\n\n**Have I ever actually told them where that line is?**\n\n"
+  },
+  {
+    "id": "emo-004",
+    "category": "Anxious, Angry & Change",
+    "text": "Mixed feelings: What do I miss most, and what do I not miss at all?",
+    "effort": "Standard",
+    "format": "Two-Column Split",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 3,
+    "insertMarkdown": "**What I miss most:**\n- \n\n**What I do not miss at all:**\n- \n"
+  },
+  {
+    "id": "emo-005",
+    "category": "Anxious, Angry & Change",
+    "text": "Control split: What is actually in my control today, and what is not?",
+    "effort": "Low Energy",
+    "format": "Two-Column Split",
+    "timeWindows": [
+      "anytime",
+      "morning"
+    ],
+    "isCustom": false,
+    "maxMood": 3,
+    "insertMarkdown": "**Actually in my control today:**\n- \n\n**Not in my control today:**\n- \n"
+  },
+  {
+    "id": "emo-006",
+    "category": "Anxious, Angry & Change",
+    "text": "Perspective flip: Describe a recent conflict from the other person's point of view—as generously as you can without excusing harm.",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "emo-007",
+    "category": "Anxious, Angry & Change",
+    "text": "Shrink the worry: Write the worst-case scenario, the most likely scenario, and what you'd actually do if the worst case happened.",
+    "effort": "Standard",
+    "format": "Two-Step",
+    "timeWindows": [
+      "anytime",
+      "morning"
+    ],
+    "isCustom": false,
+    "maxMood": 3,
+    "insertMarkdown": "**Worst case:** \n**Most likely:** \n**How I'd handle the worst case:** \n"
+  },
+  {
+    "id": "emo-008",
+    "category": "Anxious, Angry & Change",
+    "text": "What am I carrying right now that isn't actually mine to fix?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime",
+      "evening"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "emo-009",
+    "category": "Anxious, Angry & Change",
+    "text": "Name the feeling without judging it: if this mood were weather, what's the forecast—and what helps you wait it out?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 2
+  },
+  {
+    "id": "emo-010",
+    "category": "Anxious, Angry & Change",
+    "text": "Write the unfiltered rant you can't say out loud. Don't polish it. Then add one line at the bottom: 'What I actually want here is…'",
+    "effort": "Standard",
+    "format": "Two-Step",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 2,
+    "insertMarkdown": "**Unfiltered:**\n\n\n**What I actually want here is:** "
+  },
+  {
+    "id": "emo-011",
+    "category": "Anxious, Angry & Change",
+    "text": "During this transition or change: what part of the old chapter is already over, and what part of the new one hasn't arrived yet?",
+    "effort": "Standard",
+    "format": "Two-Column Split",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**What's already over:**\n- \n\n**What hasn't arrived yet:**\n- \n"
+  },
+  {
+    "id": "emo-012",
+    "category": "Anxious, Angry & Change",
+    "text": "What is one fact about this stressful situation—and what is the extra story my brain added on top?",
+    "effort": "Standard",
+    "format": "Two-Column Split",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 3,
+    "insertMarkdown": "**Just the facts:**\n- \n\n**The story my brain added:**\n- \n"
+  },
+  {
+    "id": "emo-013",
+    "category": "Anxious, Angry & Change",
+    "text": "If I zoom out 12 months from today, will this problem still matter—and if yes, what's one concrete boundary or action I can take this week?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "emo-014",
+    "category": "Anxious, Angry & Change",
+    "text": "What is my body doing right now (jaw, shoulders, stomach, breath), and what's one physical thing I can do in the next 5 minutes?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 2
+  },
+  {
+    "id": "emo-015",
+    "category": "Anxious, Angry & Change",
+    "text": "Who in my life has already survived something like this—and what would they tell me right now?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "emo-016",
+    "category": "Anxious, Angry & Change",
+    "text": "What am I grieving right now that doesn't look like a 'real' loss from the outside?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "emo-017",
+    "category": "Anxious, Angry & Change",
+    "text": "Where did I feel powerless today—and what is one small corner where I still have agency tonight?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "evening"
+    ],
+    "isCustom": false,
+    "maxMood": 2
+  },
+  {
+    "id": "emo-018",
+    "category": "Anxious, Angry & Change",
+    "text": "What boundary would make me resent this situation less—and what's the simplest sentence to state it?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "maxMood": 3
+  },
+  {
+    "id": "mem-001",
+    "category": "Memory & Sideways",
+    "text": "Write about the 11th picture down in your phone's camera roll—what was happening right outside the frame?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-002",
+    "category": "Memory & Sideways",
+    "text": "What's something younger you wouldn't believe about the life you live now?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-003",
+    "category": "Memory & Sideways",
+    "text": "10 years ago, where was your favorite place to hang out? When was the last time you went there, and why?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-004",
+    "category": "Memory & Sideways",
+    "text": "What is something you grew out of that meant a lot to you at the time?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-005",
+    "category": "Memory & Sideways",
+    "text": "Take something you feel strongly about. Write 5 lines as though you love it, then flip and write 5 lines as though you hate it.",
+    "effort": "Standard",
+    "format": "Two-Column Split",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**As though I love it:**\n\n\n**As though I hate it:**\n\n"
+  },
+  {
+    "id": "mem-006",
+    "category": "Memory & Sideways",
+    "text": "Copy a single line from a book, article, or poem near you and keep writing straight off that line.",
+    "effort": "Low Energy",
+    "format": "Sentence Stem",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "> (paste a line here)\n\n"
+  },
+  {
+    "id": "mem-007",
+    "category": "Memory & Sideways",
+    "text": "Describe a meal you still remember years later—who was there, what was on the table, and why it stuck.",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-008",
+    "category": "Memory & Sideways",
+    "text": "What object in your home has been with you the longest—and what versions of you has it seen?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-009",
+    "category": "Memory & Sideways",
+    "text": "Recall a stranger you met once for five minutes who you somehow still remember.",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-010",
+    "category": "Memory & Sideways",
+    "text": "What piece of advice did you ignore years ago that turned out to be completely right (or completely wrong)?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-011",
+    "category": "Memory & Sideways",
+    "text": "Pick a song that instantly teleports you to a specific year. Where are you when it plays?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-012",
+    "category": "Memory & Sideways",
+    "text": "What was a terrible day at the time that eventually became a great story—or a turning point?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-013",
+    "category": "Memory & Sideways",
+    "text": "Describe the layout of a kitchen or bedroom from your childhood—walk through it room by room.",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-014",
+    "category": "Memory & Sideways",
+    "text": "Who taught you something important without ever realizing they were teaching you?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-015",
+    "category": "Memory & Sideways",
+    "text": "What skill, hobby, or quirk did you have at age 12 that quietly disappeared—and do you miss it?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-016",
+    "category": "Memory & Sideways",
+    "text": "Look at your calendar or photos from exactly one year ago today. What was that person worried about?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-017",
+    "category": "Memory & Sideways",
+    "text": "Write about a door that closed on you that you're secretly relieved never opened.",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-018",
+    "category": "Memory & Sideways",
+    "text": "What's a small family phrase, joke, or habit you caught yourself repeating recently?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-019",
+    "category": "Memory & Sideways",
+    "text": "Describe a weather day (a storm, heatwave, snow, or crisp evening) you still remember vividly.",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "mem-020",
+    "category": "Memory & Sideways",
+    "text": "If you had to explain your current week to your 18-year-old self over coffee, what would confuse them most?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dec-001",
+    "category": "Decisions & Unstuck",
+    "text": "What am I saying no to by saying yes to this goal?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime",
+      "morning"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dec-002",
+    "category": "Decisions & Unstuck",
+    "text": "Which goal am I keeping only because I set it, not because I still want it?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dec-003",
+    "category": "Decisions & Unstuck",
+    "text": "Describe an ordinary Tuesday two years from now if things go well—where you wake up, what you work on, who you see.",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dec-004",
+    "category": "Decisions & Unstuck",
+    "text": "Pre-mortem: It's a year from now and this failed. Why? Write the story of the failure, then add one safeguard for each cause.",
+    "effort": "Deep",
+    "format": "Two-Step",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**It's a year from now and this failed because:**\n1. \n2. \n3. \n\n**One safeguard for each cause:**\n1. \n2. \n3. \n"
+  },
+  {
+    "id": "dec-005",
+    "category": "Decisions & Unstuck",
+    "text": "What is the smallest version of this goal I could still do on a bad day?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "morning",
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dec-006",
+    "category": "Decisions & Unstuck",
+    "text": "If I had to make this decision in the next 10 minutes with zero extra research, which way would I lean—and why?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dec-007",
+    "category": "Decisions & Unstuck",
+    "text": "What is the reversible version of this choice—a 2-week experiment instead of a permanent leap?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dec-008",
+    "category": "Decisions & Unstuck",
+    "text": "What would this look like if it were easy—or at least 30% simpler than I'm making it?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "morning",
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dec-009",
+    "category": "Decisions & Unstuck",
+    "text": "If I were advising a friend in my exact spot, what would I tell them to stop overthinking?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dec-010",
+    "category": "Decisions & Unstuck",
+    "text": "What single bottleneck, if removed this week, would unlock three other things?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "morning",
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dec-011",
+    "category": "Decisions & Unstuck",
+    "text": "What am I optimizing right now that actually doesn't matter—and what am I neglecting that does?",
+    "effort": "Deep",
+    "format": "Two-Column Split",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Over-optimizing:**\n- \n\n**Neglecting:**\n- \n"
+  },
+  {
+    "id": "dec-012",
+    "category": "Decisions & Unstuck",
+    "text": "Write the ugly, 10-minute first draft of the thing you've been procrastinating on—right here, where nobody can see it.",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "morning",
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dec-013",
+    "category": "Decisions & Unstuck",
+    "text": "What's the cost of doing nothing for another 6 months?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dec-014",
+    "category": "Decisions & Unstuck",
+    "text": "If I could only keep three commitments for the next 90 days and drop everything else, which three survive?",
+    "effort": "Deep",
+    "format": "Quick List",
+    "timeWindows": [
+      "anytime",
+      "weekly"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**The 3 commitments that survive:**\n1. \n2. \n3. \n\n**What gets dropped or paused:**\n- \n"
+  },
+  {
+    "id": "dec-015",
+    "category": "Decisions & Unstuck",
+    "text": "What is one concrete step (what, when, where) I can take on this stuck problem before tomorrow night?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime",
+      "morning"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**What:** \n**When:** \n**Where:** \n"
+  },
+  {
+    "id": "dec-016",
+    "category": "Decisions & Unstuck",
+    "text": "Who has already solved a version of the problem I'm stuck on—and what's one question I could ask them?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dec-017",
+    "category": "Decisions & Unstuck",
+    "text": "What project or obligation feels like a sunk cost right now? If I weren't already in it, would I start it today?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dec-018",
+    "category": "Decisions & Unstuck",
+    "text": "What does 'good enough to ship' look like on the thing I'm currently perfection-stalling on?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "morning",
+      "anytime"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "week-001",
+    "category": "Weekly & Seasonal",
+    "text": "Reread the last seven days and answer: What keeps showing up?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "weekly"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "week-002",
+    "category": "Weekly & Seasonal",
+    "text": "What was the highest-energy hour of my week, and what was the lowest?",
+    "effort": "Low Energy",
+    "format": "Two-Column Split",
+    "timeWindows": [
+      "weekly"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**Highest-energy hour:** \n\n**Lowest-energy hour:** \n"
+  },
+  {
+    "id": "week-003",
+    "category": "Weekly & Seasonal",
+    "text": "What did I spend time on this week that I want more of next week—and what do I want less of?",
+    "effort": "Low Energy",
+    "format": "Two-Column Split",
+    "timeWindows": [
+      "weekly"
+    ],
+    "isCustom": false,
+    "insertMarkdown": "**More of next week:**\n- \n\n**Less of next week:**\n- \n"
+  },
+  {
+    "id": "week-004",
+    "category": "Weekly & Seasonal",
+    "text": "What small win from this week already faded into routine before I noticed it?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "weekly"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "week-005",
+    "category": "Weekly & Seasonal",
+    "text": "What friction showed up more than once this week—and what's one tiny fix before Monday?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "weekly"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "week-006",
+    "category": "Weekly & Seasonal",
+    "text": "Who did I actually connect with this week, and who have I been meaning to text back?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "weekly"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "week-007",
+    "category": "Weekly & Seasonal",
+    "text": "If this week were a chapter, what would its title be—and what's the opening scene of next week?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "weekly"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "week-008",
+    "category": "Weekly & Seasonal",
+    "text": "What promise to myself did I keep this week, and which one slipped (and why)?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "weekly"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "week-009",
+    "category": "Weekly & Seasonal",
+    "text": "What surprised me about my own mood or energy this week?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "weekly"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "week-010",
+    "category": "Weekly & Seasonal",
+    "text": "What is one thing I learned or changed my mind about over the last 30 days?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "weekly"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "week-011",
+    "category": "Weekly & Seasonal",
+    "text": "Looking at the next seven days on my calendar: where is the real pressure point, and how do I protect my breathing room?",
+    "effort": "Standard",
+    "format": "Question",
+    "timeWindows": [
+      "weekly"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "week-012",
+    "category": "Weekly & Seasonal",
+    "text": "What season of life am I actually in right now—building, recovering, exploring, or maintaining—and does my schedule match it?",
+    "effort": "Deep",
+    "format": "Question",
+    "timeWindows": [
+      "weekly"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "week-013",
+    "category": "Weekly & Seasonal",
+    "text": "What unfinished loop from this week can I either close in 10 minutes or officially drop?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "weekly"
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "week-014",
+    "category": "Weekly & Seasonal",
+    "text": "What is one small experiment I want to run next week—just for seven days?",
+    "effort": "Low Energy",
+    "format": "Question",
+    "timeWindows": [
+      "weekly"
+    ],
     "isCustom": false
   }
 ]

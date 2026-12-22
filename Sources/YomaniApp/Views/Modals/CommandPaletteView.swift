@@ -33,8 +33,13 @@ public struct CommandPaletteView: View {
             PaletteCommand(title: "Open Guided Saturday Review", subtitle: "Sunday–Saturday weekly synthesis", icon: "sparkles.rectangle.stack") {
                 appState.isSaturdayReviewPresented = true
             },
-            PaletteCommand(title: "Insert Random Prompt", subtitle: "Pull from 520+ curated offline prompts", icon: "lightbulb.fill") {
+            PaletteCommand(title: "Insert Random Prompt", subtitle: "Pull from curated high-signal offline prompts", icon: "lightbulb.fill") {
                 let p = appState.promptEngine.randomPrompt(state: appState.promptState)
+                appState.insertPrompt(p)
+                appState.selectedDestination = .timeline
+            },
+            PaletteCommand(title: "Insert Low-Energy Prompt", subtitle: "Quick list, sentence stem, or 10-second on-ramp", icon: "feather") {
+                let p = appState.promptEngine.randomPrompt(effort: .low, state: appState.promptState)
                 appState.insertPrompt(p)
                 appState.selectedDestination = .timeline
             },

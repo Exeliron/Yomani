@@ -139,9 +139,12 @@ public struct SidebarView: View {
 
             Divider().overlay(palette.border)
 
-            // Compact Book-Length Lifetime Milestone Card
-            bookMilestoneFooter
-                .padding(10)
+            // Compact Book-Length Lifetime Milestone Card + Always-Visible Update Yomani Button
+            VStack(spacing: 8) {
+                bookMilestoneFooter
+                updateFooter
+            }
+            .padding(10)
         }
         .background(palette.sidebarBackground)
     }
@@ -255,6 +258,36 @@ public struct SidebarView: View {
             .overlay(RoundedRectangle(cornerRadius: 9).stroke(palette.border, lineWidth: 1))
         }
         .buttonStyle(.plain)
+    }
+
+    private var updateFooter: some View {
+        let hasUpdate = appState.availableUpdate != nil
+        return Button {
+            appState.isUpdateSheetPresented = true
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: hasUpdate ? "arrow.down.circle.fill" : "arrow.triangle.2.circlepath")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(hasUpdate ? palette.successGreen : palette.secondaryText)
+                Text(hasUpdate ? "Update Available (\(appState.availableUpdate?.tagName ?? ""))" : "Update Yomani")
+                    .font(.system(size: 11.5, weight: hasUpdate ? .semibold : .medium))
+                    .foregroundStyle(hasUpdate ? palette.primaryText : palette.secondaryText)
+                Spacer()
+                Text("v\(AppUpdaterService.currentVersionString)")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(palette.mutedText)
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .background(hasUpdate ? palette.successGreen.opacity(0.14) : palette.surfaceBackground)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(hasUpdate ? palette.successGreen.opacity(0.45) : palette.border, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .help("Check for updates and install the latest Yomani release")
     }
 
     private var newJournalPopover: some View {
