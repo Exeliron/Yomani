@@ -38,10 +38,10 @@ public struct CalendarGridView: View {
     }
 
     public var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 20) {
             HStack {
                 Text(monthTitle)
-                    .font(.system(size: 24, weight: .semibold, design: .serif))
+                    .font(.system(size: 28, weight: .semibold, design: .serif))
                     .foregroundStyle(palette.primaryText)
                 Spacer()
                 HStack(spacing: 8) {
@@ -65,28 +65,31 @@ public struct CalendarGridView: View {
             }
 
             // Weekday headers
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 7), spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 7), spacing: 10) {
                 ForEach(weekdays, id: \.self) { label in
                     Text(label.uppercased())
-                        .font(.system(size: 10.5, weight: .semibold))
+                        .font(.system(size: 10, weight: .semibold))
+                        .tracking(0.8)
                         .foregroundStyle(palette.mutedText)
                 }
             }
 
             // Day grid
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 7), spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 7), spacing: 10) {
                 ForEach(Array(gridDays.enumerated()), id: \.offset) { _, maybeDay in
                     if let day = maybeDay {
                         dayCell(for: day)
                     } else {
-                        Color.clear.frame(height: 82)
+                        Color.clear.frame(height: 88)
                     }
                 }
             }
 
             Spacer()
         }
-        .padding(24)
+        .padding(32)
+        .frame(maxWidth: 980)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(palette.canvasBackground)
     }
 
@@ -107,7 +110,7 @@ public struct CalendarGridView: View {
                 HStack {
                     Text("\(day.day)")
                         .font(.system(size: 13.5, weight: isToday ? .bold : .medium))
-                        .foregroundStyle(isToday ? palette.accent : palette.primaryText)
+                        .foregroundStyle(isToday ? palette.accent : (words > 0 ? palette.primaryText : palette.mutedText))
                     Spacer()
                     if let mood = primaryEntry?.mood {
                         Text(mood.emoji).font(.system(size: 11))
@@ -131,21 +134,18 @@ public struct CalendarGridView: View {
                             .font(.system(size: 10.5, weight: .medium))
                             .foregroundStyle(progress.isComplete ? palette.successGreen : palette.secondaryText)
                     }
-                } else {
-                    Text("—")
-                        .font(.system(size: 10))
-                        .foregroundStyle(palette.mutedText.opacity(0.4))
                 }
             }
-            .padding(9)
-            .frame(height: 82)
+            .padding(10)
+            .frame(height: 88)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(words > 0 ? palette.surfaceBackground : palette.canvasBackground)
             .clipShape(RoundedRectangle(cornerRadius: 10))
             .overlay(
                 RoundedRectangle(cornerRadius: 10)
-                    .stroke(isToday ? palette.accent : palette.border, lineWidth: isToday ? 1.5 : 1)
+                    .stroke(isToday ? palette.accent : palette.border.opacity(words > 0 ? 0.9 : 0.45), lineWidth: isToday ? 1.5 : 1)
             )
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

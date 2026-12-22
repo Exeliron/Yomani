@@ -26,17 +26,44 @@ public struct TodayLandingStripView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(greeting)
-                        .font(.system(size: 19, weight: .semibold, design: .serif))
-                        .foregroundStyle(palette.primaryText)
-                    Text("Start typing below, or press Tab to jump straight into this prompt.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(palette.secondaryText)
-                }
+        VStack(alignment: .leading, spacing: 14) {
+            // Single calm top row: Greeting + Compact Mood Check-In + Fold button
+            HStack(alignment: .center, spacing: 10) {
+                Text(greeting)
+                    .font(.system(size: 19, weight: .semibold, design: .serif))
+                    .foregroundStyle(palette.primaryText)
+
                 Spacer()
+
+                if entry.journalID == appState.primaryJournal.id {
+                    HStack(spacing: 4) {
+                        ForEach(1...5, id: \.self) { score in
+                            let sample = MoodCheckIn(score: score)
+                            let selected = entry.mood?.score == score
+                            Button {
+                                appState.setMood(score: score)
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Text(sample.emoji)
+                                        .font(.system(size: 13.5))
+                                    if selected {
+                                        Text(sample.title)
+                                            .font(.system(size: 11, weight: .medium))
+                                            .foregroundStyle(palette.accent)
+                                    }
+                                }
+                                .padding(.horizontal, selected ? 8 : 5)
+                                .padding(.vertical, 4)
+                                .background(selected ? palette.accent.opacity(0.14) : .clear)
+                                .clipShape(Capsule())
+                                .opacity(entry.mood == nil || selected ? 1.0 : 0.45)
+                            }
+                            .buttonStyle(.plain)
+                            .help("Mood: \(sample.title)")
+                        }
+                    }
+                }
+
                 Button {
                     withAnimation(.easeInOut(duration: 0.22)) {
                         appState.isLandingStripFolded = true
@@ -46,110 +73,76 @@ public struct TodayLandingStripView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(palette.mutedText)
                         .padding(6)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Fold landing strip")
+                .help("Fold greeting & prompt")
             }
 
-            // Quick 1-click Mood Check-In (Primary Journal)
-            if entry.journalID == appState.primaryJournal.id {
-                HStack(spacing: 8) {
-                    Text("How are you landing?")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(palette.secondaryText)
-                    Spacer()
-                    ForEach(1...5, id: \.self) { score in
-                        let sample = MoodCheckIn(score: score)
-                        let selected = entry.mood?.score == score
-                        Button {
-                            appState.setMood(score: score)
-                        } label: {
-                            HStack(spacing: 4) {
-                                Text(sample.emoji)
-                                Text(sample.title)
-                                    .font(.system(size: 11.5, weight: selected ? .semibold : .regular))
-                            }
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 5)
-                            .background(selected ? palette.accent.opacity(0.16) : palette.canvasBackground)
-                            .foregroundStyle(selected ? palette.accent : palette.primaryText)
-                            .clipShape(Capsule())
-                            .overlay(Capsule().stroke(selected ? palette.accent : palette.border, lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
+            // Open Editorial Prompt Block (left accent rule, no heavy box border)
+            HStack(alignment: .top, spacing: 12) {
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(palette.warmGold.opacity(0.75))
+                    .frame(width: 2.5)
 
-            // Single Prompt Slot (context-aware or yesterday's opener)
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    HStack(spacing: 5) {
-                        Image(systemName: appState.isShowingTomorrowOpener ? "arrow.turn.down.right" : appState.activeDailyPrompt.category.iconName)
-                            .font(.system(size: 11))
-                            .foregroundStyle(palette.warmGold)
-                        Text(promptHeaderLabel)
-                            .font(.system(size: 10, weight: .semibold))
-                            .tracking(0.6)
-                            .foregroundStyle(palette.mutedText)
-                    }
-
-                    Spacer()
-
-                    Button {
-                        appState.lighterDailyPrompt()
-                    } label: {
-                        Label("Lighter", systemImage: "feather")
-                            .font(.system(size: 11, weight: .medium))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(palette.secondaryText)
-                    .help("Swap to a low-energy list or sentence stem")
-
-                    Button {
-                        appState.shuffleDailyPrompt()
-                    } label: {
-                        Label("Shuffle", systemImage: "shuffle")
-                            .font(.system(size: 11, weight: .medium))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(palette.secondaryText)
-
+                VStack(alignment: .leading, spacing: 8) {
                     Button {
                         appState.insertPrompt(appState.activeDailyPrompt)
                     } label: {
-                        Label("Write", systemImage: "arrow.down.doc")
-                            .font(.system(size: 11.5, weight: .semibold))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(palette.accent)
-                            .foregroundStyle(.white)
-                            .clipShape(Capsule())
+                        Text("“\(appState.activeDailyPrompt.text)”")
+                            .font(.system(size: 14.5, weight: .regular, design: .serif))
+                            .foregroundStyle(palette.primaryText)
+                            .lineSpacing(3)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .buttonStyle(.plain)
-                    .help("Insert prompt and start typing (Tab)")
-                }
 
-                Button {
-                    appState.insertPrompt(appState.activeDailyPrompt)
-                } label: {
-                    Text("“\(appState.activeDailyPrompt.text)”")
-                        .font(.system(size: 14, weight: .regular, design: .serif))
-                        .foregroundStyle(palette.primaryText)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 12) {
+                        Text(promptHeaderLabel)
+                            .font(.system(size: 10, weight: .semibold))
+                            .tracking(0.8)
+                            .foregroundStyle(palette.mutedText)
+
+                        Spacer()
+
+                        Button("Lighter") {
+                            appState.lighterDailyPrompt()
+                        }
+                        .font(.system(size: 11.5, weight: .medium))
+                        .buttonStyle(.plain)
+                        .foregroundStyle(palette.mutedText)
+                        .help("Swap to a low-energy list or sentence stem")
+
+                        Button("Shuffle") {
+                            appState.shuffleDailyPrompt()
+                        }
+                        .font(.system(size: 11.5, weight: .medium))
+                        .buttonStyle(.plain)
+                        .foregroundStyle(palette.mutedText)
+
+                        Button {
+                            appState.insertPrompt(appState.activeDailyPrompt)
+                        } label: {
+                            HStack(spacing: 3) {
+                                Text("Use Prompt")
+                                Image(systemName: "arrow.turn.down.right")
+                                    .font(.system(size: 9.5, weight: .semibold))
+                            }
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(palette.accent)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Insert prompt and start typing (Tab)")
+                    }
                 }
-                .buttonStyle(.plain)
             }
-            .padding(12)
-            .background(palette.canvasBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(palette.border, lineWidth: 1))
+            .padding(.vertical, 2)
         }
-        .padding(14)
-        .background(palette.surfaceBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(palette.border, lineWidth: 1))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(palette.surfaceBackground.opacity(0.65))
+        .clipShape(RoundedRectangle(cornerRadius: 11))
     }
 }

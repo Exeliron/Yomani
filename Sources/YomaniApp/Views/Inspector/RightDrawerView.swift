@@ -11,143 +11,30 @@ public struct RightDrawerView: View {
     @State private var placeQuery: String = ""
     @State private var placeResults: [EntryLocation] = []
     @State private var isSearchingPlaces: Bool = false
-    @State private var sidePrompts: [DiaryPrompt] = []
-    @State private var sidePromptsLighterOnly: Bool = false
+    @State private var showAllFeelings: Bool = false
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 24) {
                 if let entry = appState.selectedEntry {
-                    // 0. Always-Handy Side Prompts (click any to append right into your entry)
-                    sidePromptsSection(for: entry)
-
-                    Divider().overlay(palette.border)
-
                     // 1. Primary-Journal Habits Checklist
                     habitsSection(for: entry.day)
-
-                    Divider().overlay(palette.border)
 
                     // 2. Mood & Custom Daily Properties (Primary Journal)
                     if entry.journalID == appState.primaryJournal.id {
                         moodAndPropertiesSection(for: entry)
-                        Divider().overlay(palette.border)
                     }
 
                     // 3. Today's Context (EventKit Calendar + PhotoKit Daily Photos)
                     todaysContextSection(for: entry.day)
 
-                    Divider().overlay(palette.border)
-
                     // 4. Entry Context Metadata
                     metadataSection(for: entry)
                 }
             }
-            .padding(14)
+            .padding(16)
         }
         .background(palette.sidebarBackground)
-        .onAppear {
-            if sidePrompts.isEmpty {
-                refreshSidePrompts()
-            }
-        }
-    }
-
-    private func refreshSidePrompts() {
-        let moodScore = appState.selectedEntry?.mood?.score
-        var picks: [DiaryPrompt] = []
-        var usedIDs: Set<String> = []
-        for _ in 0..<3 {
-            let pick = appState.promptEngine.randomPrompt(
-                effort: sidePromptsLighterOnly ? .low : nil,
-                moodScore: moodScore,
-                state: appState.promptState,
-                excludingID: usedIDs.first
-            )
-            if !usedIDs.contains(pick.id) {
-                picks.append(pick)
-                usedIDs.insert(pick.id)
-            }
-        }
-        sidePrompts = picks
-    }
-
-    private func sidePromptsSection(for entry: JournalEntry) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Text("PROMPTS")
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .tracking(0.8)
-                    .foregroundStyle(palette.mutedText)
-                Spacer()
-                Button {
-                    sidePromptsLighterOnly.toggle()
-                    refreshSidePrompts()
-                } label: {
-                    Label("Lighter", systemImage: "feather")
-                        .font(.system(size: 10.5, weight: sidePromptsLighterOnly ? .semibold : .medium))
-                        .foregroundStyle(sidePromptsLighterOnly ? palette.accent : palette.secondaryText)
-                }
-                .buttonStyle(.plain)
-                .help("Show only low-energy lists and sentence stems")
-
-                Button {
-                    refreshSidePrompts()
-                } label: {
-                    Image(systemName: "shuffle")
-                        .font(.system(size: 11))
-                        .foregroundStyle(palette.secondaryText)
-                }
-                .buttonStyle(.plain)
-                .help("Shuffle side prompts")
-            }
-
-            ForEach(sidePrompts) { prompt in
-                Button {
-                    appState.insertPrompt(prompt)
-                    // Replace only the clicked prompt with a fresh one
-                    let replacement = appState.promptEngine.randomPrompt(
-                        effort: sidePromptsLighterOnly ? .low : nil,
-                        moodScore: entry.mood?.score,
-                        state: appState.promptState,
-                        excludingID: prompt.id
-                    )
-                    if let idx = sidePrompts.firstIndex(where: { $0.id == prompt.id }),
-                       !sidePrompts.contains(where: { $0.id == replacement.id }) {
-                        sidePrompts[idx] = replacement
-                    }
-                } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 4) {
-                            Image(systemName: prompt.category.iconName)
-                                .font(.system(size: 9.5))
-                                .foregroundStyle(palette.warmGold)
-                            Text(prompt.category.rawValue.uppercased())
-                                .font(.system(size: 9, weight: .semibold))
-                                .tracking(0.5)
-                                .foregroundStyle(palette.mutedText)
-                            Spacer()
-                            Image(systemName: "plus.circle")
-                                .font(.system(size: 11))
-                                .foregroundStyle(palette.accent)
-                        }
-                        Text(prompt.text)
-                            .font(.system(size: 12, design: .serif))
-                            .foregroundStyle(palette.primaryText)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(9)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(palette.surfaceBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(palette.border, lineWidth: 1))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("Click to insert into your entry")
-            }
-        }
     }
 
     private func habitsSection(for day: LocalDay) -> some View {
@@ -157,9 +44,9 @@ public struct RightDrawerView: View {
 
         return VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text("HABITS (\(completedCount)/\(scheduled.count))")
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .tracking(0.8)
+                Text("HABITS · \(completedCount)/\(scheduled.count)")
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(1.0)
                     .foregroundStyle(palette.mutedText)
                 Spacer()
                 Button("Manage") {
@@ -196,6 +83,7 @@ public struct RightDrawerView: View {
                             }
                         }
                         .padding(.vertical, 3)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -204,11 +92,30 @@ public struct RightDrawerView: View {
     }
 
     private func moodAndPropertiesSection(for entry: JournalEntry) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("MOOD & DAILY CHECK-IN")
-                .font(.system(size: 10.5, weight: .semibold))
-                .tracking(0.8)
-                .foregroundStyle(palette.mutedText)
+        let selectedLabels = entry.mood?.labels ?? []
+
+        return VStack(alignment: .leading, spacing: 11) {
+            HStack {
+                Text("CHECK-IN")
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(1.0)
+                    .foregroundStyle(palette.mutedText)
+                Spacer()
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        showAllFeelings.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 3) {
+                        Text(showAllFeelings ? "Hide feelings" : "Feelings")
+                        Image(systemName: showAllFeelings ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 9, weight: .semibold))
+                    }
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(palette.mutedText)
+                }
+                .buttonStyle(.plain)
+            }
 
             HStack(spacing: 6) {
                 ForEach(1...5, id: \.self) { score in
@@ -217,38 +124,38 @@ public struct RightDrawerView: View {
                     Button {
                         appState.setMood(score: score)
                     } label: {
-                        VStack(spacing: 2) {
-                            Text(m.emoji).font(.system(size: 16))
-                            Text("\(score)")
-                                .font(.system(size: 10, weight: active ? .bold : .regular))
-                                .foregroundStyle(active ? palette.accent : palette.mutedText)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 5)
-                        .background(active ? palette.accent.opacity(0.15) : palette.surfaceBackground)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(active ? palette.accent : palette.border, lineWidth: 1))
+                        Text(m.emoji)
+                            .font(.system(size: 16))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .background(active ? palette.accent.opacity(0.16) : palette.surfaceBackground)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .opacity(entry.mood == nil || active ? 1.0 : 0.5)
                     }
                     .buttonStyle(.plain)
+                    .help(m.title)
                 }
             }
 
-            // Emotion Tags
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 5)], alignment: .leading, spacing: 5) {
-                ForEach(MoodCheckIn.defaultEmotionLabels, id: \.self) { label in
-                    let selected = entry.mood?.labels.contains(label) == true
-                    Button {
-                        appState.toggleMoodLabel(label)
-                    } label: {
-                        Text(label)
-                            .font(.system(size: 11))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(selected ? palette.accent.opacity(0.16) : palette.surfaceBackground)
-                            .foregroundStyle(selected ? palette.accent : palette.secondaryText)
-                            .clipShape(Capsule())
+            // Show selected emotion chips cleanly, or full picker when expanded
+            if showAllFeelings || !selectedLabels.isEmpty {
+                let labelsToShow = showAllFeelings ? MoodCheckIn.defaultEmotionLabels : selectedLabels
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 5)], alignment: .leading, spacing: 5) {
+                    ForEach(labelsToShow, id: \.self) { label in
+                        let selected = selectedLabels.contains(label)
+                        Button {
+                            appState.toggleMoodLabel(label)
+                        } label: {
+                            Text(label)
+                                .font(.system(size: 11))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(selected ? palette.accent.opacity(0.16) : palette.surfaceBackground)
+                                .foregroundStyle(selected ? palette.accent : palette.secondaryText)
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
             }
 
@@ -268,7 +175,7 @@ public struct RightDrawerView: View {
                         format: .number
                     )
                     .textFieldStyle(.roundedBorder)
-                    .frame(width: 68)
+                    .frame(width: 64)
                     .multilineTextAlignment(.trailing)
                 }
             }
@@ -278,26 +185,75 @@ public struct RightDrawerView: View {
     private func todaysContextSection(for day: LocalDay) -> some View {
         let hasAppleCalendar = appState.contextService.calendarAuthorizationStatus() == .fullAccess
         let hasGoogleCalendar = !appState.settings.googleCalendarFeeds.filter(\.isEnabled).isEmpty
+        let photoAuth = appState.contextService.photosAuthorizationStatus()
+        let hasPhotos = photoAuth == .authorized || photoAuth == .limited
+        let hasAnyContextSource = hasAppleCalendar || hasGoogleCalendar || hasPhotos
 
         return VStack(alignment: .leading, spacing: 10) {
-            HStack {
+            HStack(spacing: 8) {
                 Text("DAY'S CONTEXT")
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .tracking(0.8)
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(1.0)
                     .foregroundStyle(palette.mutedText)
                 Spacer()
-                if appState.isLoadingCalendars {
+                if appState.isLoadingCalendars || appState.isLoadingContext {
                     ProgressView().scaleEffect(0.55)
                 }
-                Button {
-                    appState.refreshContextForSelectedEntry(forceRefreshGoogle: true)
+                Menu {
+                    if !hasAppleCalendar {
+                        Button("Connect Apple Calendar") {
+                            if !appState.contextService.hasCalendarPrivacyKey {
+                                appState.showToast("Rebuild via XcodeGen (Yomani.app) so macOS Calendar permissions are embedded.")
+                                return
+                            }
+                            Task {
+                                if await appState.contextService.requestCalendarAccess() {
+                                    appState.refreshContextForSelectedEntry()
+                                } else {
+                                    appState.showToast("Enable Calendar access for Yomani in System Settings → Privacy & Security.")
+                                }
+                            }
+                        }
+                    }
+                    Button(hasGoogleCalendar ? "Manage Google Calendars…" : "Connect Google Calendar…") {
+                        appState.isGoogleCalendarSheetPresented = true
+                    }
+                    if !hasPhotos {
+                        Button("Connect Apple Photos") {
+                            if !appState.contextService.hasPhotosPrivacyKey {
+                                appState.showToast("Rebuild via XcodeGen (Yomani.app) so macOS Photos permissions are embedded.")
+                                return
+                            }
+                            Task {
+                                if await appState.contextService.requestPhotosAccess() {
+                                    appState.refreshContextForSelectedEntry()
+                                } else {
+                                    appState.showToast("Enable Photos access for Yomani in System Settings → Privacy & Security.")
+                                }
+                            }
+                        }
+                    }
+                    if hasAnyContextSource {
+                        Divider()
+                        Button("Refresh Context") {
+                            appState.refreshContextForSelectedEntry(forceRefreshGoogle: true)
+                        }
+                    }
                 } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 11))
+                    Image(systemName: "ellipsis.circle")
+                        .font(.system(size: 12))
                         .foregroundStyle(palette.mutedText)
                 }
-                .buttonStyle(.plain)
-                .help("Refresh Apple & Google Calendar events and photos")
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("Connect or refresh Calendar & Photos")
+            }
+
+            if !hasAnyContextSource {
+                Text("Connect Calendar or Photos from the menu above to pull events and photos into your entries.")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(palette.mutedText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             // Combined Apple + Google Calendar Events
@@ -324,14 +280,15 @@ public struct RightDrawerView: View {
                                         .foregroundStyle(palette.primaryText)
                                         .lineLimit(1)
                                     Spacer()
-                                    Image(systemName: "plus.circle")
-                                        .font(.system(size: 11))
+                                    Image(systemName: "plus")
+                                        .font(.system(size: 10, weight: .semibold))
                                         .foregroundStyle(palette.mutedText)
                                 }
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 5)
                                 .background(palette.surfaceBackground)
                                 .clipShape(RoundedRectangle(cornerRadius: 7))
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .help("\(event.calendarName) — Click to insert into entry")
@@ -340,152 +297,75 @@ public struct RightDrawerView: View {
                 }
             }
 
-            // Calendar Connection Buttons (Apple Calendar + Direct Google Calendar)
-            VStack(spacing: 6) {
-                if !hasAppleCalendar {
-                    Button {
-                        if !appState.contextService.hasCalendarPrivacyKey {
-                            appState.showToast("Rebuild via XcodeGen (Yomani.app) so macOS Calendar permissions are embedded.")
-                            return
-                        }
-                        Task {
-                            if await appState.contextService.requestCalendarAccess() {
-                                appState.refreshContextForSelectedEntry()
-                            } else {
-                                appState.showToast("Enable Calendar access for Yomani in System Settings → Privacy & Security.")
-                            }
-                        }
-                    } label: {
-                        Label("Connect Apple Calendar", systemImage: "calendar.badge.plus")
-                            .font(.system(size: 12))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 5)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                }
-
-                Button {
-                    appState.isGoogleCalendarSheetPresented = true
-                } label: {
-                    Label(
-                        hasGoogleCalendar ? "Manage Google Calendars (\(appState.settings.googleCalendarFeeds.count))" : "Connect Google Calendar",
-                        systemImage: "globe"
-                    )
-                    .font(.system(size: 12))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 5)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-            }
-
             // Photos Taken on Selected Date
-            let photoAuth = appState.contextService.photosAuthorizationStatus()
-            if photoAuth == .authorized || photoAuth == .limited {
-                if appState.isLoadingContext {
+            if hasPhotos && !appState.contextPhotos.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        ProgressView().scaleEffect(0.65)
-                        Text("Loading photos from this day…")
-                            .font(.system(size: 11))
-                            .foregroundStyle(palette.mutedText)
-                    }
-                } else if !appState.contextPhotos.isEmpty {
-                    Text("PHOTOS FROM THIS DAY (\(appState.contextPhotos.count))")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(palette.mutedText)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            ForEach(appState.contextPhotos) { photo in
-                                Button {
-                                    appState.insertContextPhoto(photo)
-                                } label: {
-                                    Image(nsImage: photo.thumbnail)
-                                        .resizable()
-                                        .scaledToFill()
-                                        .frame(width: 64, height: 64)
-                                        .clipShape(RoundedRectangle(cornerRadius: 7))
-                                        .overlay(
-                                            Image(systemName: "plus.circle.fill")
-                                                .font(.system(size: 14))
-                                                .foregroundStyle(.white)
-                                                .shadow(radius: 2)
-                                                .padding(3),
-                                            alignment: .bottomTrailing
-                                        )
-                                }
-                                .buttonStyle(.plain)
-                                .help("Copy photo into vault and insert into entry")
+                        ForEach(appState.contextPhotos) { photo in
+                            Button {
+                                appState.insertContextPhoto(photo)
+                            } label: {
+                                Image(nsImage: photo.thumbnail)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 60, height: 60)
+                                    .clipShape(RoundedRectangle(cornerRadius: 7))
+                                    .overlay(
+                                        Image(systemName: "plus.circle.fill")
+                                            .font(.system(size: 13))
+                                            .foregroundStyle(.white)
+                                            .shadow(radius: 2)
+                                            .padding(3),
+                                        alignment: .bottomTrailing
+                                    )
                             }
+                            .buttonStyle(.plain)
+                            .help("Copy photo into vault and insert into entry")
                         }
                     }
-                } else {
-                    Text("No photos taken on \(day.isoString).")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(palette.mutedText)
                 }
-            } else {
-                Button {
-                    if !appState.contextService.hasPhotosPrivacyKey {
-                        appState.showToast("Rebuild via XcodeGen (Yomani.app) so macOS Photos permissions are embedded.")
-                        return
-                    }
-                    Task {
-                        if await appState.contextService.requestPhotosAccess() {
-                            appState.refreshContextForSelectedEntry()
-                        } else {
-                            appState.showToast("Enable Photos access for Yomani in System Settings → Privacy & Security.")
-                        }
-                    }
-                } label: {
-                    Label("Connect Apple Photos", systemImage: "photo.badge.plus")
-                        .font(.system(size: 12))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 5)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
             }
         }
     }
 
     private func metadataSection(for entry: JournalEntry) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack {
-                Text("PLACE & METADATA")
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .tracking(0.8)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Text("PLACE & DETAILS")
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(1.0)
                     .foregroundStyle(palette.mutedText)
                 Spacer()
-                Button("Set Place") {
+                Button(entry.location == nil ? "Add Place" : "Change") {
                     placeQuery = entry.location?.name ?? ""
                     placeResults = []
                     isEditingPlace = true
                 }
-                .font(.system(size: 11))
+                .font(.system(size: 11, weight: .medium))
                 .buttonStyle(.plain)
                 .foregroundStyle(palette.accent)
                 .popover(isPresented: $isEditingPlace) {
                     placePickerPopover
                 }
 
-                Button("Refresh") {
+                Button {
                     Task { await appState.captureMetadataForEntry(entryID: entry.id) }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(palette.mutedText)
                 }
-                .font(.system(size: 11))
                 .buttonStyle(.plain)
-                .foregroundStyle(palette.mutedText)
+                .help("Refresh location & weather")
             }
 
             if let loc = entry.location {
-                VStack(alignment: .leading, spacing: 6) {
-                    // Embedded Interactive Google Maps Mini Preview
+                VStack(alignment: .leading, spacing: 7) {
                     GoogleMapsWebView(location: loc, zoom: 14)
-                        .frame(height: 132)
+                        .frame(height: 124)
                         .clipShape(RoundedRectangle(cornerRadius: 9))
-                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(palette.border, lineWidth: 1))
 
-                    HStack(spacing: 5) {
+                    HStack(spacing: 6) {
                         Image(systemName: "mappin.and.ellipse")
                             .font(.system(size: 11))
                             .foregroundStyle(palette.accent)
@@ -493,45 +373,30 @@ public struct RightDrawerView: View {
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(palette.primaryText)
                             .lineLimit(2)
-                    }
-
-                    HStack(spacing: 6) {
+                        Spacer()
                         Button {
                             appState.openLocationOnMap(entryID: entry.id)
                         } label: {
-                            Label("Full Map", systemImage: "map")
+                            Image(systemName: "map")
                                 .font(.system(size: 11))
-                                .frame(maxWidth: .infinity)
+                                .foregroundStyle(palette.mutedText)
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                        .buttonStyle(.plain)
+                        .help("Open in full map")
 
                         if let url = LocationMetadataService.googleMapsURL(for: loc) {
                             Button {
                                 NSWorkspace.shared.open(url)
                             } label: {
-                                Label("Google Maps", systemImage: "arrow.up.right.square")
+                                Image(systemName: "arrow.up.right.square")
                                     .font(.system(size: 11))
-                                    .frame(maxWidth: .infinity)
+                                    .foregroundStyle(palette.mutedText)
                             }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
+                            .buttonStyle(.plain)
+                            .help("Open in Google Maps")
                         }
                     }
                 }
-            } else {
-                Button {
-                    placeQuery = ""
-                    placeResults = []
-                    isEditingPlace = true
-                } label: {
-                    Label("Add Place on Map", systemImage: "mappin.and.ellipse")
-                        .font(.system(size: 12))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 5)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
             }
 
             if let weather = entry.weather {
@@ -542,6 +407,7 @@ public struct RightDrawerView: View {
                 .font(.system(size: 12))
                 .foregroundStyle(palette.secondaryText)
             }
+
             if let music = entry.music {
                 Label("\(music.title) — \(music.artist)", systemImage: "music.note")
                     .font(.system(size: 12))
@@ -550,16 +416,12 @@ public struct RightDrawerView: View {
                 Button {
                     appState.captureNowPlayingManually()
                 } label: {
-                    Label("Attach Currently Playing Track", systemImage: "music.note.list")
+                    Label("Attach Now Playing", systemImage: "music.note")
                         .font(.system(size: 11.5))
+                        .foregroundStyle(palette.mutedText)
                 }
-                .buttonStyle(.link)
+                .buttonStyle(.plain)
             }
-
-            Text(entry.relativePath)
-                .font(.system(size: 10, design: .monospaced))
-                .foregroundStyle(palette.mutedText)
-                .lineLimit(2)
         }
     }
 

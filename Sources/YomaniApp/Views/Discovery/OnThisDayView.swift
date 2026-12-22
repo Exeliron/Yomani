@@ -91,8 +91,9 @@ public struct OnThisDayView: View {
                     }
                 }
             }
-            .padding(28)
+            .padding(32)
             .frame(maxWidth: 780, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(palette.canvasBackground)

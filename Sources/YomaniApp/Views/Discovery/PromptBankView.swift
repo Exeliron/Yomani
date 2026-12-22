@@ -171,9 +171,13 @@ public struct PromptBankView: View {
                     }
                 }
             }
-            .padding(24)
+            .padding(.horizontal, 32)
+            .padding(.top, 28)
+            .padding(.bottom, 18)
+            .frame(maxWidth: 880, alignment: .leading)
+            .frame(maxWidth: .infinity)
 
-            Divider().overlay(palette.border)
+            Divider().overlay(palette.border.opacity(0.75))
 
             // Prompt List
             ScrollView {
@@ -182,7 +186,10 @@ public struct PromptBankView: View {
                         promptRow(prompt)
                     }
                 }
-                .padding(24)
+                .padding(.horizontal, 32)
+                .padding(.vertical, 24)
+                .frame(maxWidth: 880)
+                .frame(maxWidth: .infinity)
             }
         }
         .background(palette.canvasBackground)
@@ -197,7 +204,6 @@ public struct PromptBankView: View {
                 .background(active ? palette.accent.opacity(0.16) : palette.surfaceBackground)
                 .foregroundStyle(active ? palette.accent : palette.secondaryText)
                 .clipShape(Capsule())
-                .overlay(Capsule().stroke(active ? palette.accent.opacity(0.4) : palette.border, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
@@ -206,51 +212,49 @@ public struct PromptBankView: View {
         let isFav = appState.promptState.favoriteIDs.contains(prompt.id)
         let answeredCount = appState.promptState.answeredByEntry[prompt.id]?.count ?? 0
 
-        return HStack(alignment: .center, spacing: 14) {
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 6) {
-                    Image(systemName: prompt.category.iconName)
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(palette.warmGold)
-                    Text(prompt.category.rawValue.uppercased())
-                        .font(.system(size: 10, weight: .semibold))
-                        .tracking(0.5)
-                        .foregroundStyle(palette.mutedText)
-                    if prompt.effort == .low {
-                        Text("• Low Energy")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(palette.secondaryText)
-                    }
-                    if prompt.format != .question {
-                        Text("• \(prompt.format.rawValue)")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(palette.secondaryText)
-                    }
-                    if answeredCount > 0 {
-                        Text("• Answered \(answeredCount)×")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(palette.successGreen)
-                    }
-                    if prompt.isCustom {
-                        Text("• Custom")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(palette.accent)
-                    }
+        return HStack(alignment: .center, spacing: 16) {
+            Button {
+                if !showHiddenOnly {
+                    appState.insertPrompt(prompt)
+                    appState.selectedDestination = .timeline
                 }
+            } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        Text(prompt.category.rawValue.uppercased())
+                            .font(.system(size: 10, weight: .semibold))
+                            .tracking(0.8)
+                            .foregroundStyle(palette.mutedText)
+                        if answeredCount > 0 {
+                            Text("· Answered \(answeredCount)×")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(palette.successGreen)
+                        }
+                        if prompt.isCustom {
+                            Text("· Custom")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(palette.accent)
+                        }
+                    }
 
-                Text(prompt.text)
-                    .font(.system(size: 14.5, design: .serif))
-                    .foregroundStyle(palette.primaryText)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Text(prompt.text)
+                        .font(.system(size: 15, design: .serif))
+                        .foregroundStyle(palette.primaryText)
+                        .lineSpacing(3)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
 
-            Spacer()
-
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 Button {
                     appState.toggleFavoritePrompt(prompt.id)
                 } label: {
                     Image(systemName: isFav ? "heart.fill" : "heart")
+                        .font(.system(size: 12.5))
                         .foregroundStyle(isFav ? palette.accent : palette.mutedText)
                 }
                 .buttonStyle(.plain)
@@ -264,33 +268,37 @@ public struct PromptBankView: View {
                         }
                     } label: {
                         Label("Restore", systemImage: "eye")
+                            .font(.system(size: 11.5, weight: .medium))
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.bordered)
                     .controlSize(.small)
-                    .tint(palette.accent)
                 } else {
                     Button {
                         appState.hidePrompt(prompt.id)
                     } label: {
                         Image(systemName: "eye.slash")
+                            .font(.system(size: 12))
                             .foregroundStyle(palette.mutedText)
                     }
                     .buttonStyle(.plain)
                     .help("Hide prompt")
 
-                    Button("Write on This") {
+                    Button {
                         appState.insertPrompt(prompt)
                         appState.selectedDestination = .timeline
+                    } label: {
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(palette.accent)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                    .tint(palette.accent)
+                    .buttonStyle(.plain)
+                    .help("Write on this prompt")
                 }
             }
         }
-        .padding(14)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 15)
         .background(palette.surfaceBackground)
         .clipShape(RoundedRectangle(cornerRadius: 11))
-        .overlay(RoundedRectangle(cornerRadius: 11).stroke(palette.border, lineWidth: 1))
     }
 }

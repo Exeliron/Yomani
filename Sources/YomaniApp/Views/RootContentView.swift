@@ -72,29 +72,6 @@ public struct RootContentView: View {
         .sheet(isPresented: $appState.isUpdateSheetPresented) {
             UpdateSheetView(appState: appState, palette: palette)
         }
-        .overlay(alignment: .bottomTrailing) {
-            if let update = appState.availableUpdate, !appState.isFocusMode, appState.hasVault {
-                Button {
-                    appState.isUpdateSheetPresented = true
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "arrow.down.circle.fill")
-                            .foregroundStyle(.white)
-                        Text("Update to \(update.tagName)")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(.white)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(palette.accent)
-                    .clipShape(Capsule())
-                    .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
-                }
-                .buttonStyle(.plain)
-                .padding(.trailing, 18)
-                .padding(.bottom, 16)
-            }
-        }
         .animation(.easeInOut(duration: 0.2), value: appState.isFocusMode)
         .animation(.easeInOut(duration: 0.2), value: appState.isCommandPalettePresented)
         .animation(.easeInOut(duration: 0.2), value: appState.toastMessage)
@@ -105,8 +82,8 @@ public struct RootContentView: View {
         HStack(spacing: 0) {
             if !appState.isFocusMode {
                 SidebarView(appState: appState, palette: palette)
-                    .frame(width: 224)
-                Divider().overlay(palette.border)
+                    .frame(width: 212)
+                Divider().overlay(palette.border.opacity(0.75))
             }
 
             if appState.isFocusMode {
@@ -116,14 +93,14 @@ public struct RootContentView: View {
                 switch appState.selectedDestination {
                 case .timeline:
                     MiddleColumnView(appState: appState, palette: palette)
-                        .frame(width: 295)
-                    Divider().overlay(palette.border)
+                        .frame(width: 272)
+                    Divider().overlay(palette.border.opacity(0.75))
                     EntryEditorContainerView(appState: appState, palette: palette)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     if appState.isInspectorVisible {
-                        Divider().overlay(palette.border)
+                        Divider().overlay(palette.border.opacity(0.75))
                         RightDrawerView(appState: appState, palette: palette)
-                            .frame(width: 276)
+                            .frame(width: 272)
                     }
 
                 case .calendar:

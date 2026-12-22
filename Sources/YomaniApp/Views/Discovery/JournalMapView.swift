@@ -222,14 +222,7 @@ public struct JournalMapView: View {
                 }
             }
             .pickerStyle(.segmented)
-            .frame(width: 240)
-
-            if let loc = activeEntry?.location {
-                Label(loc.name, systemImage: "mappin.and.ellipse")
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(palette.secondaryText)
-                    .lineLimit(1)
-            }
+            .frame(width: 220)
 
             Spacer()
 
@@ -245,8 +238,8 @@ public struct JournalMapView: View {
                 .controlSize(.small)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
         .background(palette.canvasBackground)
     }
 
@@ -294,7 +287,7 @@ public struct JournalMapView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(palette.accent)
                 if let loc = entry.location {
-                    Text("• \(loc.name)")
+                    Text("· \(loc.name)")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(palette.secondaryText)
                         .lineLimit(1)
@@ -315,15 +308,6 @@ public struct JournalMapView: View {
                     .font(.caption)
                     .foregroundStyle(palette.mutedText)
                 Spacer()
-                if let loc = entry.location, let url = LocationMetadataService.googleMapsURL(for: loc) {
-                    Button {
-                        NSWorkspace.shared.open(url)
-                    } label: {
-                        Label("Google Maps", systemImage: "map")
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                }
                 Button("Open Entry") {
                     appState.selectEntry(entry)
                     appState.selectedDestination = .timeline

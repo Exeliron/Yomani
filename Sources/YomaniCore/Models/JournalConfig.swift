@@ -269,8 +269,8 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var themeMode: YomaniThemeMode = .warmLight
     public var fontFamily: EditorFontFamily = .editorialSerif
     public var fontSize: Double = 16.5
-    public var lineSpacing: Double = 6.0
-    public var maxEditorWidth: Double = 720.0
+    public var lineSpacing: Double = 7.0
+    public var maxEditorWidth: Double = 680.0
     public var typewriterScrolling: Bool = false
 
     /// 750-word daily goal settings (Primary Journal).

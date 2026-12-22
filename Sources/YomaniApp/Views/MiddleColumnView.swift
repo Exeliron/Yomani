@@ -56,60 +56,38 @@ public struct MiddleColumnView: View {
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        filterChip("★ Starred", active: appState.searchFilter.starredOnly) {
+                        filterChip("Starred", icon: "star.fill", active: appState.searchFilter.starredOnly) {
                             appState.searchFilter.starredOnly.toggle()
                         }
-                        filterChip("750w ✓", active: appState.searchFilter.goalMetOnly) {
+                        filterChip("750w", icon: "checkmark.circle", active: appState.searchFilter.goalMetOnly) {
                             appState.searchFilter.goalMetOnly.toggle()
                         }
-                        filterChip("📷 Media", active: appState.searchFilter.hasMediaOnly) {
+                        filterChip("Media", icon: "photo", active: appState.searchFilter.hasMediaOnly) {
                             appState.searchFilter.hasMediaOnly.toggle()
                         }
-                        filterChip("☀️ Mood 4+", active: appState.searchFilter.minimumMood == 4) {
+                        filterChip("Mood 4+", icon: "sun.max", active: appState.searchFilter.minimumMood == 4) {
                             appState.searchFilter.minimumMood = appState.searchFilter.minimumMood == 4 ? nil : 4
                         }
                         if let activeTag = appState.searchFilter.tag {
-                            filterChip("#\(activeTag) ×", active: true) {
+                            filterChip("#\(activeTag)", icon: "xmark", active: true) {
                                 appState.searchFilter.tag = nil
                             }
                         }
                     }
                 }
             }
-            .padding(10)
+            .padding(.horizontal, 12)
+            .padding(.top, 14)
+            .padding(.bottom, 10)
 
-            Divider().overlay(palette.border)
-
-            // Subtle On This Day Resurfacing Pill
-            if !appState.onThisDayEntries.isEmpty {
-                Button {
-                    appState.selectedDestination = .onThisDay
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "sparkles")
-                            .foregroundStyle(palette.warmGold)
-                        Text("On This Day — \(appState.onThisDayEntries.count) \(appState.onThisDayEntries.count == 1 ? "memory" : "memories")")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(palette.primaryText)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(palette.mutedText)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(palette.warmGold.opacity(0.12))
-                }
-                .buttonStyle(.plain)
-                Divider().overlay(palette.border)
-            }
+            Divider().overlay(palette.border.opacity(0.75))
 
             // Timeline List
             if appState.filteredEntries.isEmpty {
                 VStack(spacing: 10) {
                     Spacer()
                     Image(systemName: "text.book.closed")
-                        .font(.system(size: 28))
+                        .font(.system(size: 26))
                         .foregroundStyle(palette.mutedText)
                     Text(appState.searchFilter.isActive ? "No entries match your filters" : "No entries yet")
                         .font(.system(size: 13.5, weight: .medium))
@@ -126,38 +104,41 @@ public struct MiddleColumnView: View {
                 .padding()
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 6) {
+                    LazyVStack(alignment: .leading, spacing: 4) {
                         ForEach(groupedByMonth, id: \.0) { monthHeader, monthEntries in
                             Text(monthHeader)
-                                .font(.system(size: 10.5, weight: .semibold))
-                                .tracking(0.8)
+                                .font(.system(size: 10, weight: .semibold))
+                                .tracking(1.0)
                                 .foregroundStyle(palette.mutedText)
-                                .padding(.horizontal, 12)
-                                .padding(.top, 10)
-                                .padding(.bottom, 2)
+                                .padding(.horizontal, 16)
+                                .padding(.top, 16)
+                                .padding(.bottom, 4)
 
                             ForEach(monthEntries) { entry in
                                 timelineCard(for: entry)
                             }
                         }
                     }
-                    .padding(.bottom, 16)
+                    .padding(.bottom, 20)
                 }
             }
         }
         .background(palette.canvasBackground)
     }
 
-    private func filterChip(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
+    private func filterChip(_ title: String, icon: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
-                .font(.system(size: 11, weight: .medium))
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(active ? palette.accent.opacity(0.18) : palette.surfaceBackground)
-                .foregroundStyle(active ? palette.accent : palette.secondaryText)
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(active ? palette.accent.opacity(0.4) : palette.border, lineWidth: 1))
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 9.5, weight: .semibold))
+                Text(title)
+                    .font(.system(size: 11, weight: .medium))
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(active ? palette.accent.opacity(0.16) : palette.surfaceBackground)
+            .foregroundStyle(active ? palette.accent : palette.secondaryText)
+            .clipShape(Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -175,17 +156,17 @@ public struct MiddleColumnView: View {
         return Button {
             appState.selectEntry(entry)
         } label: {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: 11) {
                 // Day One–inspired Date Column
                 VStack(spacing: 1) {
                     Text(String(format: "%02d", entry.day.day))
-                        .font(.system(size: 18, weight: .semibold, design: .serif))
+                        .font(.system(size: 19, weight: .semibold, design: .serif))
                         .foregroundStyle(isSelected ? palette.accent : palette.primaryText)
                     Text(weekdayFormatter.string(from: entry.day.toDate()).uppercased())
                         .font(.system(size: 9.5, weight: .semibold))
                         .foregroundStyle(palette.mutedText)
                 }
-                .frame(width: 34)
+                .frame(width: 32)
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 5) {
@@ -209,9 +190,10 @@ public struct MiddleColumnView: View {
                     Text(hitSnippet ?? entry.bodyPreview)
                         .font(.system(size: 12))
                         .foregroundStyle(palette.secondaryText)
+                        .lineSpacing(2)
                         .lineLimit(2)
 
-                    HStack(spacing: 6) {
+                    HStack(spacing: 7) {
                         if let journal {
                             Circle()
                                 .fill(Color(hex: journal.colorHex))
@@ -220,19 +202,9 @@ public struct MiddleColumnView: View {
                         Text("\(entry.wordCount)w")
                             .font(.system(size: 10.5, weight: .medium))
                             .foregroundStyle(entry.wordGoalMet ? palette.successGreen : palette.mutedText)
-                        if entry.wordGoalMet {
-                            Image(systemName: "checkmark.seal.fill")
-                                .font(.system(size: 10))
-                                .foregroundStyle(palette.successGreen)
-                        }
                         if let mood = entry.mood {
                             Text(mood.emoji)
                                 .font(.system(size: 10.5))
-                        }
-                        if let weather = entry.weather {
-                            Image(systemName: weather.symbol)
-                                .font(.system(size: 10))
-                                .foregroundStyle(palette.mutedText)
                         }
                         if !entry.referencedMediaRelativePaths.isEmpty {
                             Image(systemName: "photo")
@@ -241,16 +213,14 @@ public struct MiddleColumnView: View {
                         }
                         Spacer()
                     }
+                    .padding(.top, 1)
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 9)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 11)
             .background(isSelected ? palette.surfaceBackground : .clear)
             .clipShape(RoundedRectangle(cornerRadius: 9))
-            .overlay(
-                RoundedRectangle(cornerRadius: 9)
-                    .stroke(isSelected ? palette.accent.opacity(0.35) : .clear, lineWidth: 1)
-            )
+            .contentShape(Rectangle())
             .padding(.horizontal, 8)
         }
         .buttonStyle(.plain)

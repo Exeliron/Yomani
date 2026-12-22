@@ -174,12 +174,12 @@ public struct MarkdownTextView: NSViewRepresentable {
         textView.isContinuousSpellCheckingEnabled = true
         textView.usesFindBar = true
         textView.drawsBackground = false
-        textView.textContainerInset = NSSize(width: 8, height: 18)
+        textView.textContainerInset = NSSize(width: 0, height: 10)
         textView.isVerticallyResizable = true
         textView.isHorizontallyResizable = false
         textView.autoresizingMask = [.width]
         textView.textContainer?.widthTracksTextView = true
-        textView.textContainer?.lineFragmentPadding = 4
+        textView.textContainer?.lineFragmentPadding = 0
         textView.baseWritingDirection = .natural
         textView.registerForDraggedTypes([.fileURL, .png, .tiff])
         textView.onImportMediaFile = onImportMediaFile
@@ -276,7 +276,7 @@ public struct MarkdownTextView: NSViewRepresentable {
 
             let defaultParagraph = NSMutableParagraphStyle()
             defaultParagraph.lineSpacing = CGFloat(parent.lineSpacing)
-            defaultParagraph.paragraphSpacing = 6
+            defaultParagraph.paragraphSpacing = 10
             defaultParagraph.baseWritingDirection = .natural // Automatic Hebrew RTL / English LTR per paragraph
 
             textView.typingAttributes = [
@@ -305,13 +305,13 @@ public struct MarkdownTextView: NSViewRepresentable {
                 paraStyle.baseWritingDirection = Self.inferredDirection(for: trimmed)
 
                 if trimmed.hasPrefix("# ") {
-                    paraStyle.paragraphSpacingBefore = 8
+                    paraStyle.paragraphSpacingBefore = 14
                     storage.addAttributes([.font: h1Font, .paragraphStyle: paraStyle], range: paraRange)
                 } else if trimmed.hasPrefix("## ") {
-                    paraStyle.paragraphSpacingBefore = 8
+                    paraStyle.paragraphSpacingBefore = 12
                     storage.addAttributes([.font: h2Font, .paragraphStyle: paraStyle], range: paraRange)
                 } else if trimmed.hasPrefix("### ") {
-                    paraStyle.paragraphSpacingBefore = 6
+                    paraStyle.paragraphSpacingBefore = 10
                     storage.addAttributes([
                         .font: h3Font,
                         .foregroundColor: parent.palette.nsAccent,

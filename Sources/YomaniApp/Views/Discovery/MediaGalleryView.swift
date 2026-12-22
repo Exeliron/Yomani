@@ -78,7 +78,9 @@ public struct MediaGalleryView: View {
                     }
                 }
             }
-            .padding(28)
+            .padding(32)
+            .frame(maxWidth: 1020, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .background(palette.canvasBackground)
         .sheet(item: $selectedItem) { item in

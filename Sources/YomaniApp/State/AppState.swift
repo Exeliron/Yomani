@@ -70,7 +70,7 @@ public final class AppState {
 
     // MARK: - UI Chrome & Modes
     public var isFocusMode: Bool = false
-    public var isInspectorVisible: Bool = true
+    public var isInspectorVisible: Bool = false
     public var isLandingStripFolded: Bool = false
     public var isCommandPalettePresented: Bool = false
     public var isSaturdayReviewPresented: Bool = false

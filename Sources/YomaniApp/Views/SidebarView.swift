@@ -14,58 +14,36 @@ public struct SidebarView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Primary Action: Open Today's Entry
-            VStack(spacing: 8) {
-                Button {
-                    appState.openOrCreateTodayEntry()
-                } label: {
-                    HStack {
-                        Image(systemName: "square.and.pencil")
-                        Text("Write Today")
-                            .fontWeight(.semibold)
-                        Spacer()
-                        Text("⌘N")
-                            .font(.caption)
-                            .opacity(0.7)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity)
-                    .background(palette.accent)
-                    .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 9))
+            // Single Primary Action: Open Today's Entry
+            Button {
+                appState.openOrCreateTodayEntry()
+            } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: "square.and.pencil")
+                        .font(.system(size: 13, weight: .medium))
+                    Text("Write Today")
+                        .font(.system(size: 13, weight: .semibold))
+                    Spacer()
+                    Text("⌘N")
+                        .font(.system(size: 11, weight: .medium))
+                        .opacity(0.7)
                 }
-                .buttonStyle(.plain)
-
-                // Quick 5-Min Sprint Flow button
-                Button {
-                    appState.startSprintFlow(minutes: 5)
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "timer")
-                        Text("5-Min Flow Sprint")
-                            .font(.system(size: 12, weight: .medium))
-                        Spacer()
-                        Text("⇧⌘S")
-                            .font(.caption2)
-                            .foregroundStyle(palette.mutedText)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .frame(maxWidth: .infinity)
-                    .background(palette.surfaceBackground)
-                    .foregroundStyle(palette.primaryText)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(palette.border, lineWidth: 1))
-                }
-                .buttonStyle(.plain)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .frame(maxWidth: .infinity)
+                .background(palette.accent)
+                .foregroundStyle(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 9))
             }
-            .padding(12)
+            .buttonStyle(.plain)
+            .padding(.horizontal, 12)
+            .padding(.top, 14)
+            .padding(.bottom, 16)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 22) {
                     // VIEWS
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 2) {
                         sectionHeader("VIEWS")
                         ForEach(NavigationDestination.allCases) { dest in
                             sidebarNavRow(dest)
@@ -73,7 +51,7 @@ public struct SidebarView: View {
                     }
 
                     // JOURNALS
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 2) {
                         HStack {
                             sectionHeader("JOURNALS")
                             Spacer()
@@ -83,6 +61,7 @@ public struct SidebarView: View {
                                 Image(systemName: "plus")
                                     .font(.system(size: 11, weight: .semibold))
                                     .foregroundStyle(palette.mutedText)
+                                    .padding(4)
                             }
                             .buttonStyle(.plain)
                             .popover(isPresented: $appState.isNewJournalPresented) {
@@ -107,7 +86,7 @@ public struct SidebarView: View {
 
                     // TAGS
                     if !appState.allTagCounts.isEmpty {
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: 2) {
                             sectionHeader("TAGS")
                             ForEach(appState.allTagCounts.prefix(12), id: \.0) { tag, count in
                                 Button {
@@ -136,28 +115,26 @@ public struct SidebarView: View {
                     }
                 }
                 .padding(.horizontal, 10)
-                .padding(.bottom, 16)
+                .padding(.bottom, 20)
             }
 
-            Divider().overlay(palette.border)
-
-            // Compact Book-Length Lifetime Milestone Card + Always-Visible Update Yomani Button
-            VStack(spacing: 8) {
-                bookMilestoneFooter
+            if appState.availableUpdate != nil {
+                Divider().overlay(palette.border.opacity(0.75))
                 updateFooter
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
             }
-            .padding(10)
         }
         .background(palette.sidebarBackground)
     }
 
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(.system(size: 10.5, weight: .semibold))
-            .tracking(0.8)
+            .font(.system(size: 10, weight: .semibold))
+            .tracking(1.0)
             .foregroundStyle(palette.mutedText)
             .padding(.horizontal, 8)
-            .padding(.bottom, 2)
+            .padding(.bottom, 4)
     }
 
     private func sidebarNavRow(_ dest: NavigationDestination) -> some View {
@@ -230,70 +207,27 @@ public struct SidebarView: View {
         .buttonStyle(.plain)
     }
 
-    private var bookMilestoneFooter: some View {
-        let status = appState.insightsSnapshot.bookMilestones
-        return Button {
-            appState.selectedDestination = .insights
-        } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Image(systemName: status.nextMilestone?.iconName ?? "crown.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(palette.warmGold)
-                    Text(status.nextMilestone.map { "Next: \($0.title)" } ?? "Collected Works")
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundStyle(palette.primaryText)
-                    Spacer()
-                    Text("\(status.totalWords.formatted())w")
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(palette.mutedText)
-                }
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(palette.border)
-                        Capsule()
-                            .fill(palette.warmGold)
-                            .frame(width: max(4, geo.size.width * status.progressToNext))
-                    }
-                }
-                .frame(height: 5)
-            }
-            .padding(9)
-            .background(palette.surfaceBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(palette.border, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-    }
-
     private var updateFooter: some View {
-        let hasUpdate = appState.availableUpdate != nil
-        return Button {
+        Button {
             appState.isUpdateSheetPresented = true
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: hasUpdate ? "arrow.down.circle.fill" : "arrow.triangle.2.circlepath")
+                Image(systemName: "arrow.down.circle.fill")
                     .font(.system(size: 11.5))
-                    .foregroundStyle(hasUpdate ? palette.successGreen : palette.secondaryText)
-                Text(hasUpdate ? "Update Available (\(appState.availableUpdate?.tagName ?? ""))" : "Update Yomani")
-                    .font(.system(size: 11.5, weight: hasUpdate ? .semibold : .medium))
-                    .foregroundStyle(hasUpdate ? palette.primaryText : palette.secondaryText)
+                    .foregroundStyle(palette.successGreen)
+                Text("Update to \(appState.availableUpdate?.tagName ?? "Latest")")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(palette.primaryText)
                 Spacer()
-                Text("v\(AppUpdaterService.currentVersionString)")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(palette.mutedText)
             }
             .padding(.horizontal, 9)
             .padding(.vertical, 6)
-            .background(hasUpdate ? palette.successGreen.opacity(0.14) : palette.surfaceBackground)
+            .background(palette.successGreen.opacity(0.14))
             .clipShape(RoundedRectangle(cornerRadius: 8))
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(hasUpdate ? palette.successGreen.opacity(0.45) : palette.border, lineWidth: 1)
-            )
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Check for updates and install the latest Yomani release")
+        .help("Install the latest Yomani release")
     }
 
     private var newJournalPopover: some View {

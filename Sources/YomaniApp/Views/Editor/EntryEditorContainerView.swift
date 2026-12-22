@@ -30,47 +30,32 @@ public struct EntryEditorContainerView: View {
 
                 // Top Editorial Toolbar
                 topBar(for: entry)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 12)
-                    .padding(.bottom, 8)
+                    .padding(.horizontal, 32)
+                    .padding(.top, 16)
+                    .padding(.bottom, 10)
 
                 // Centered Paper Column
-                VStack(spacing: 0) {
-                    if !appState.isFocusMode {
-                        if !appState.isLandingStripFolded && entry.day == appState.logicalToday {
-                            TodayLandingStripView(appState: appState, entry: entry, palette: palette)
-                                .padding(.bottom, 12)
-                                .transition(.opacity.combined(with: .move(edge: .top)))
-                        } else if entry.day == appState.logicalToday {
-                            HStack {
-                                Button {
-                                    withAnimation(.easeInOut(duration: 0.2)) {
-                                        appState.isLandingStripFolded = false
-                                    }
-                                } label: {
-                                    Label("Show Today's Check-In & Prompt", systemImage: "chevron.down")
-                                        .font(.system(size: 11, weight: .medium))
-                                        .foregroundStyle(palette.mutedText)
-                                }
-                                .buttonStyle(.plain)
-                                Spacer()
-                            }
-                            .padding(.bottom, 6)
-                        }
+                VStack(alignment: .leading, spacing: 0) {
+                    if !appState.isFocusMode && !appState.isLandingStripFolded && entry.day == appState.logicalToday {
+                        TodayLandingStripView(appState: appState, entry: entry, palette: palette)
+                            .padding(.top, 6)
+                            .padding(.bottom, 18)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                     }
 
                     // Editorial Title Field
                     TextField(
-                        "Entry title (optional)…",
+                        "Untitled entry…",
                         text: Binding(
                             get: { appState.selectedEntry?.title ?? "" },
                             set: { appState.updateSelectedEntryTitle($0) }
                         )
                     )
                     .textFieldStyle(.plain)
-                    .font(.system(size: 24, weight: .semibold, design: .serif))
+                    .font(.system(size: 28, weight: .semibold, design: .serif))
                     .foregroundStyle(palette.primaryText)
-                    .padding(.bottom, 6)
+                    .padding(.top, appState.isLandingStripFolded || entry.day != appState.logicalToday ? 14 : 4)
+                    .padding(.bottom, 10)
 
                     // Native AppKit Mixed RTL/LTR Markdown Editor
                     MarkdownTextView(
@@ -102,12 +87,12 @@ public struct EntryEditorContainerView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .frame(maxWidth: CGFloat(appState.settings.maxEditorWidth))
-                .padding(.horizontal, 28)
+                .padding(.horizontal, 40)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                Divider().overlay(palette.border)
+                Divider().overlay(palette.border.opacity(0.75))
 
-                // Editorial Footer: 3 Stepping-Stone 750w Ring, Sprint Flow, Moment Append, Tags & Opt-In AI
+                // Editorial Footer: Stepping-Stone 750w Progress, Sprint Flow, Moment Append, Tags & Opt-In AI
                 footerBar(for: entry)
             } else {
                 emptyCanvas
@@ -117,55 +102,70 @@ public struct EntryEditorContainerView: View {
     }
 
     private func topBar(for entry: JournalEntry) -> some View {
-        HStack(spacing: 10) {
+        let hasMetadata = entry.location != nil || entry.weather != nil || entry.music != nil
+
+        return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Text(formattedHeaderDate)
-                        .font(.system(size: 13.5, weight: .semibold))
-                        .foregroundStyle(palette.primaryText)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(palette.secondaryText)
                     if let journal = appState.selectedEntryJournal {
-                        HStack(spacing: 4) {
+                        HStack(spacing: 5) {
                             Circle()
                                 .fill(Color(hex: journal.colorHex))
-                                .frame(width: 7, height: 7)
+                                .frame(width: 6, height: 6)
                             Text(journal.name)
                                 .font(.system(size: 11.5, weight: .medium))
-                                .foregroundStyle(palette.secondaryText)
+                                .foregroundStyle(palette.mutedText)
                         }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(palette.surfaceBackground)
-                        .clipShape(Capsule())
                     }
                 }
 
-                // Auto-captured metadata summary strip
-                HStack(spacing: 10) {
-                    if let loc = entry.location {
-                        Label(loc.name, systemImage: "mappin.and.ellipse")
+                // Auto-captured metadata summary strip (only rendered when metadata exists)
+                if hasMetadata {
+                    HStack(spacing: 8) {
+                        if let loc = entry.location {
+                            Text(loc.name)
+                        }
+                        if let weather = entry.weather {
+                            if entry.location != nil { Text("·") }
+                            Text("\(weather.condition) \(weather.formattedTemperature(useFahrenheit: appState.settings.useFahrenheit))")
+                        }
+                        if let music = entry.music {
+                            if entry.location != nil || entry.weather != nil { Text("·") }
+                            Text("\(music.title) — \(music.artist)")
+                        }
                     }
-                    if let weather = entry.weather {
-                        Label(
-                            "\(weather.condition) \(weather.formattedTemperature(useFahrenheit: appState.settings.useFahrenheit))",
-                            systemImage: weather.symbol
-                        )
-                    }
-                    if let music = entry.music {
-                        Label("\(music.title) — \(music.artist)", systemImage: "music.note")
-                    }
+                    .font(.system(size: 11))
+                    .foregroundStyle(palette.mutedText)
+                    .lineLimit(1)
                 }
-                .font(.system(size: 11))
-                .foregroundStyle(palette.mutedText)
-                .lineLimit(1)
             }
 
             Spacer()
+
+            // Quiet trigger to restore today's prompt when folded
+            if !appState.isFocusMode && appState.isLandingStripFolded && entry.day == appState.logicalToday {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        appState.isLandingStripFolded = false
+                    }
+                } label: {
+                    Image(systemName: "text.quote")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(palette.mutedText)
+                }
+                .buttonStyle(.plain)
+                .help("Show today's greeting & prompt")
+            }
 
             // Quick Actions
             Button {
                 appState.toggleStarred()
             } label: {
                 Image(systemName: entry.starred ? "star.fill" : "star")
+                    .font(.system(size: 13))
                     .foregroundStyle(entry.starred ? palette.warmGold : palette.mutedText)
             }
             .buttonStyle(.plain)
@@ -175,6 +175,7 @@ public struct EntryEditorContainerView: View {
                 appState.togglePinned()
             } label: {
                 Image(systemName: entry.pinned ? "pin.fill" : "pin")
+                    .font(.system(size: 13))
                     .foregroundStyle(entry.pinned ? palette.accent : palette.mutedText)
             }
             .buttonStyle(.plain)
@@ -186,6 +187,7 @@ public struct EntryEditorContainerView: View {
                 }
             } label: {
                 Image(systemName: appState.isFocusMode ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                    .font(.system(size: 13))
                     .foregroundStyle(appState.isFocusMode ? palette.accent : palette.mutedText)
             }
             .buttonStyle(.plain)
@@ -198,6 +200,7 @@ public struct EntryEditorContainerView: View {
                     }
                 } label: {
                     Image(systemName: "sidebar.right")
+                        .font(.system(size: 13.5))
                         .foregroundStyle(appState.isInspectorVisible ? palette.accent : palette.mutedText)
                 }
                 .buttonStyle(.plain)
@@ -208,45 +211,33 @@ public struct EntryEditorContainerView: View {
 
     private func footerBar(for entry: JournalEntry) -> some View {
         let progress = appState.selectedEntryWordProgress
-        let stoneColor = Color(hex: progress.steppingStone.accentHex)
 
-        return HStack(spacing: 12) {
-            // 3 Stepping-Stone 750-Word Progress Indicator
+        return HStack(spacing: 16) {
+            // Single clean 3-segment Stepping-Stone 750-Word Progress Indicator
             if entry.journalID == appState.primaryJournal.id {
-                HStack(spacing: 8) {
-                    ZStack {
-                        Circle()
-                            .stroke(palette.border, lineWidth: 3)
-                        Circle()
-                            .trim(from: 0, to: progress.fraction)
-                            .stroke(stoneColor, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                    }
-                    .frame(width: 20, height: 20)
-
-                    VStack(alignment: .leading, spacing: 1) {
-                        HStack(spacing: 5) {
-                            Text("\(progress.wordCount) / \(progress.goal) words")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(progress.isComplete ? palette.successGreen : palette.primaryText)
-                            Text("• \(progress.steppingStone.label)")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(stoneColor)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 5) {
+                        Text("\(progress.wordCount) / \(progress.goal)")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(progress.isComplete ? palette.successGreen : palette.secondaryText)
+                        if progress.isComplete {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 9.5, weight: .bold))
+                                .foregroundStyle(palette.successGreen)
                         }
-                        // 3-segment stepping-stone mini bar (250 / 500 / 750)
-                        HStack(spacing: 3) {
-                            steppingSegment(filled: min(1.0, Double(progress.wordCount) / Double(progress.warmUpThreshold)), color: Color(hex: "#D49B3B"))
-                            steppingSegment(filled: min(1.0, max(0, Double(progress.wordCount - progress.warmUpThreshold) / Double(max(1, progress.inFlowThreshold - progress.warmUpThreshold)))), color: Color(hex: "#D16A47"))
-                            steppingSegment(filled: min(1.0, max(0, Double(progress.wordCount - progress.inFlowThreshold) / Double(max(1, progress.goal - progress.inFlowThreshold)))), color: palette.successGreen)
-                        }
-                        .frame(width: 120, height: 3.5)
                     }
+                    HStack(spacing: 3) {
+                        steppingSegment(filled: min(1.0, Double(progress.wordCount) / Double(progress.warmUpThreshold)), color: Color(hex: "#D49B3B"))
+                        steppingSegment(filled: min(1.0, max(0, Double(progress.wordCount - progress.warmUpThreshold) / Double(max(1, progress.inFlowThreshold - progress.warmUpThreshold)))), color: Color(hex: "#D16A47"))
+                        steppingSegment(filled: min(1.0, max(0, Double(progress.wordCount - progress.inFlowThreshold) / Double(max(1, progress.goal - progress.inFlowThreshold)))), color: palette.successGreen)
+                    }
+                    .frame(width: 96, height: 3)
                 }
-                .help(progress.steppingStone.subtitle)
+                .help("\(progress.steppingStone.label) — \(progress.steppingStone.subtitle)")
             } else {
                 Text("\(entry.wordCount) words")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(palette.secondaryText)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(palette.mutedText)
             }
 
             // Sprint Flow Live Timer Pill or Quick Launcher
@@ -256,9 +247,10 @@ public struct EntryEditorContainerView: View {
                 let added = max(0, entry.wordCount - appState.sprintStartWordCount)
                 HStack(spacing: 8) {
                     Image(systemName: "flame.fill")
+                        .font(.system(size: 11))
                         .foregroundStyle(palette.accent)
-                    Text(String(format: "%d:%02d  (+%dw)", mins, secs, added))
-                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    Text(String(format: "%d:%02d (+%dw)", mins, secs, added))
+                        .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
                         .foregroundStyle(palette.primaryText)
                     Button("Stop") {
                         appState.finishSprintFlow(completedNaturally: false)
@@ -268,7 +260,7 @@ public struct EntryEditorContainerView: View {
                     .foregroundStyle(palette.accent)
                 }
                 .padding(.horizontal, 10)
-                .padding(.vertical, 4)
+                .padding(.vertical, 3)
                 .background(palette.accent.opacity(0.14))
                 .clipShape(Capsule())
             } else {
@@ -279,21 +271,19 @@ public struct EntryEditorContainerView: View {
                 } label: {
                     Label("Sprint", systemImage: "timer")
                         .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(palette.secondaryText)
+                        .foregroundStyle(palette.mutedText)
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
             }
 
-            Divider().frame(height: 16)
-
             // Append Timestamped Moment
             Button {
                 appState.appendTimestampedMoment()
             } label: {
-                Label("+ Moment", systemImage: "clock.badge.plus")
+                Label("Moment", systemImage: "clock.badge.plus")
                     .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(palette.secondaryText)
+                    .foregroundStyle(palette.mutedText)
             }
             .buttonStyle(.plain)
             .help("Append timestamped section (⌘T)")
@@ -306,19 +296,19 @@ public struct EntryEditorContainerView: View {
                     }
                 }
             } label: {
-                Label("Template", systemImage: "doc.text.magnifyingglass")
+                Label("Template", systemImage: "doc.text")
                     .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(palette.secondaryText)
+                    .foregroundStyle(palette.mutedText)
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
 
             Spacer()
 
-            // Tags Inline Strip
+            // Tags Inline Strip + Quiet Reflect Trigger
             if !appState.isFocusMode {
-                HStack(spacing: 5) {
-                    ForEach(entry.tags.prefix(4), id: \.self) { tag in
+                HStack(spacing: 6) {
+                    ForEach(entry.tags.prefix(3), id: \.self) { tag in
                         HStack(spacing: 3) {
                             Text("#\(tag)")
                                 .font(.system(size: 11))
@@ -326,7 +316,7 @@ public struct EntryEditorContainerView: View {
                                 appState.removeTag(tag)
                             } label: {
                                 Image(systemName: "xmark")
-                                    .font(.system(size: 8.5))
+                                    .font(.system(size: 8))
                             }
                             .buttonStyle(.plain)
                         }
@@ -359,25 +349,20 @@ public struct EntryEditorContainerView: View {
                     }
                 }
 
-                // Opt-in BYO AI Reflect Button
+                // Opt-in BYO AI Reflect Button (quiet, borderless)
                 Button {
                     appState.isAIReflectPresented = true
                 } label: {
                     Label("Reflect", systemImage: "sparkles")
                         .font(.system(size: 11.5, weight: .medium))
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(palette.surfaceBackground)
-                        .foregroundStyle(palette.primaryText)
-                        .clipShape(Capsule())
-                        .overlay(Capsule().stroke(palette.border, lineWidth: 1))
+                        .foregroundStyle(palette.secondaryText)
                 }
                 .buttonStyle(.plain)
                 .help("Strictly opt-in BYO-Key AI reflection")
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 9)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 10)
         .background(palette.canvasBackground)
     }
 
