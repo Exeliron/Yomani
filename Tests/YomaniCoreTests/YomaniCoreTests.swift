@@ -143,4 +143,47 @@ final class YomaniCoreTests: XCTestCase {
         XCTAssertEqual(hits.count, 1)
         XCTAssertEqual(hits.first?.id, entry.id)
     }
+
+    func testGoogleCalendarICSParsingAndRecurrence() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Jerusalem")!
+
+        let sampleICS = """
+        BEGIN:VCALENDAR
+        VERSION:2.0
+        BEGIN:VEVENT
+        UID:all-day-1
+        DTSTART;VALUE=DATE:20261222
+        SUMMARY:Hanukkah Candle Lighting
+        END:VEVENT
+        BEGIN:VEVENT
+        UID:recurring-standup
+        DTSTART;TZID=Asia/Jerusalem:20261201T100000
+        RRULE:FREQ=WEEKLY;BYDAY=TU,TH
+        EXDATE;TZID=Asia/Jerusalem:20261224T100000
+        SUMMARY:Product Sync\\, Team
+         Morning
+        END:VEVENT
+        BEGIN:VEVENT
+        UID:cancelled-1
+        DTSTART;TZID=Asia/Jerusalem:20261222T150000
+        STATUS:CANCELLED
+        SUMMARY:Cancelled Meeting
+        END:VEVENT
+        END:VCALENDAR
+        """
+
+        // Dec 22, 2026 is Tuesday -> should match all-day event + recurring TU/TH standup, exclude cancelled.
+        let tuesday = LocalDay(year: 2026, month: 12, day: 22)
+        let tuesdayEvents = GoogleCalendarService.events(fromICS: sampleICS, on: tuesday, calendar: cal)
+        XCTAssertEqual(tuesdayEvents.count, 2)
+        XCTAssertTrue(tuesdayEvents[0].isAllDay)
+        XCTAssertEqual(tuesdayEvents[0].title, "Hanukkah Candle Lighting")
+        XCTAssertEqual(tuesdayEvents[1].title, "Product Sync, TeamMorning")
+
+        // Dec 24, 2026 is Thursday, but excluded via EXDATE -> should have 0 events.
+        let thursdayExcluded = LocalDay(year: 2026, month: 12, day: 24)
+        let thursdayEvents = GoogleCalendarService.events(fromICS: sampleICS, on: thursdayExcluded, calendar: cal)
+        XCTAssertEqual(thursdayEvents.count, 0)
+    }
 }

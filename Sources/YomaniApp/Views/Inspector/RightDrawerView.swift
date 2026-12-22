@@ -162,26 +162,33 @@ public struct RightDrawerView: View {
     }
 
     private func todaysContextSection(for day: LocalDay) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let hasAppleCalendar = appState.contextService.calendarAuthorizationStatus() == .fullAccess
+        let hasGoogleCalendar = !appState.settings.googleCalendarFeeds.filter(\.isEnabled).isEmpty
+
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("DAY'S CONTEXT")
                     .font(.system(size: 10.5, weight: .semibold))
                     .tracking(0.8)
                     .foregroundStyle(palette.mutedText)
                 Spacer()
+                if appState.isLoadingCalendars {
+                    ProgressView().scaleEffect(0.55)
+                }
                 Button {
-                    appState.refreshContextForSelectedEntry()
+                    appState.refreshContextForSelectedEntry(forceRefreshGoogle: true)
                 } label: {
                     Image(systemName: "arrow.clockwise")
                         .font(.system(size: 11))
                         .foregroundStyle(palette.mutedText)
                 }
                 .buttonStyle(.plain)
+                .help("Refresh Apple & Google Calendar events and photos")
             }
 
-            // Calendar Events
-            if appState.contextService.calendarAuthorizationStatus() == .fullAccess {
-                if appState.contextEvents.isEmpty {
+            // Combined Apple + Google Calendar Events
+            if hasAppleCalendar || hasGoogleCalendar {
+                if appState.contextEvents.isEmpty && !appState.isLoadingCalendars {
                     Text("No calendar events on \(day.isoString).")
                         .font(.system(size: 11.5))
                         .foregroundStyle(palette.mutedText)
@@ -192,6 +199,9 @@ public struct RightDrawerView: View {
                                 appState.appendTextToSelectedEntry(event.markdownLine)
                             } label: {
                                 HStack(spacing: 6) {
+                                    Circle()
+                                        .fill(Color(hex: event.colorHex))
+                                        .frame(width: 6, height: 6)
                                     Text(event.timeLabel)
                                         .font(.system(size: 10.5, design: .monospaced))
                                         .foregroundStyle(palette.accent)
@@ -210,22 +220,47 @@ public struct RightDrawerView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 7))
                             }
                             .buttonStyle(.plain)
-                            .help("Click to insert into entry")
+                            .help("\(event.calendarName) — Click to insert into entry")
                         }
                     }
                 }
-            } else {
-                Button {
-                    Task {
-                        if await appState.contextService.requestCalendarAccess() {
-                            appState.refreshContextForSelectedEntry()
+            }
+
+            // Calendar Connection Buttons (Apple Calendar + Direct Google Calendar)
+            VStack(spacing: 6) {
+                if !hasAppleCalendar {
+                    Button {
+                        if !appState.contextService.hasCalendarPrivacyKey {
+                            appState.showToast("Rebuild via XcodeGen (Yomani.app) so macOS Calendar permissions are embedded.")
+                            return
                         }
+                        Task {
+                            if await appState.contextService.requestCalendarAccess() {
+                                appState.refreshContextForSelectedEntry()
+                            } else {
+                                appState.showToast("Enable Calendar access for Yomani in System Settings → Privacy & Security.")
+                            }
+                        }
+                    } label: {
+                        Label("Connect Apple Calendar", systemImage: "calendar.badge.plus")
+                            .font(.system(size: 12))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 5)
                     }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+
+                Button {
+                    appState.isGoogleCalendarSheetPresented = true
                 } label: {
-                    Label("Connect Apple Calendar", systemImage: "calendar.badge.plus")
-                        .font(.system(size: 12))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
+                    Label(
+                        hasGoogleCalendar ? "Manage Google Calendars (\(appState.settings.googleCalendarFeeds.count))" : "Connect Google Calendar",
+                        systemImage: "globe"
+                    )
+                    .font(.system(size: 12))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 5)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -235,7 +270,12 @@ public struct RightDrawerView: View {
             let photoAuth = appState.contextService.photosAuthorizationStatus()
             if photoAuth == .authorized || photoAuth == .limited {
                 if appState.isLoadingContext {
-                    ProgressView().scaleEffect(0.7)
+                    HStack(spacing: 6) {
+                        ProgressView().scaleEffect(0.65)
+                        Text("Loading photos from this day…")
+                            .font(.system(size: 11))
+                            .foregroundStyle(palette.mutedText)
+                    }
                 } else if !appState.contextPhotos.isEmpty {
                     Text("PHOTOS FROM THIS DAY (\(appState.contextPhotos.count))")
                         .font(.system(size: 10, weight: .semibold))
@@ -265,19 +305,29 @@ public struct RightDrawerView: View {
                             }
                         }
                     }
+                } else {
+                    Text("No photos taken on \(day.isoString).")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(palette.mutedText)
                 }
             } else {
                 Button {
+                    if !appState.contextService.hasPhotosPrivacyKey {
+                        appState.showToast("Rebuild via XcodeGen (Yomani.app) so macOS Photos permissions are embedded.")
+                        return
+                    }
                     Task {
                         if await appState.contextService.requestPhotosAccess() {
                             appState.refreshContextForSelectedEntry()
+                        } else {
+                            appState.showToast("Enable Photos access for Yomani in System Settings → Privacy & Security.")
                         }
                     }
                 } label: {
                     Label("Connect Apple Photos", systemImage: "photo.badge.plus")
                         .font(.system(size: 12))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
+                        .padding(.vertical, 5)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)

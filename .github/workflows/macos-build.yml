@@ -45,6 +45,9 @@ jobs:
         run: |
           APP_PATH="build/Build/Products/Release/Yomani.app"
           test -d "$APP_PATH"
+          plutil -p "$APP_PATH/Contents/Info.plist" | grep -q "NSPhotoLibraryUsageDescription"
+          plutil -p "$APP_PATH/Contents/Info.plist" | grep -q "NSCalendarsFullAccessUsageDescription"
+          plutil -p "$APP_PATH/Contents/Info.plist" | grep -q "NSLocationWhenInUseUsageDescription"
           if [ -d "$APP_PATH/Contents/Frameworks" ]; then
             find "$APP_PATH/Contents/Frameworks" -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" \) -exec codesign --force --sign - {} \;
           fi

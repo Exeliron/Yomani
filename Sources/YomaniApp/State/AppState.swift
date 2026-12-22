@@ -75,6 +75,7 @@ public final class AppState {
     public var isSaturdayReviewPresented: Bool = false
     public var isHabitManagerPresented: Bool = false
     public var isAIReflectPresented: Bool = false
+    public var isGoogleCalendarSheetPresented: Bool = false
     public var isNewJournalPresented: Bool = false
     public var externalConflict: ExternalConflictState? = nil
     public var toastMessage: String? = nil
@@ -83,6 +84,7 @@ public final class AppState {
     public var contextEvents: [CalendarContextItem] = []
     public var contextPhotos: [PhotoContextItem] = []
     public var isLoadingContext: Bool = false
+    public var isLoadingCalendars: Bool = false
 
     // MARK: - Prompt of the Day
     public var activeDailyPrompt: DiaryPrompt
@@ -851,19 +853,70 @@ public final class AppState {
 
     // MARK: - Today's Context Drawer
 
-    public func refreshContextForSelectedEntry() {
+    public func refreshContextForSelectedEntry(forceRefreshGoogle: Bool = false) {
         let targetDay = selectedEntry?.day ?? logicalToday
-        contextEvents = settings.showCalendarContext ? contextService.fetchEvents(for: targetDay) : []
+
+        if settings.showCalendarContext {
+            // Immediately show synchronous Apple Calendar events, then merge async Google Calendar events.
+            contextEvents = contextService.fetchAppleEvents(for: targetDay)
+            let feeds = settings.googleCalendarFeeds
+            if !feeds.filter(\.isEnabled).isEmpty {
+                isLoadingCalendars = true
+                Task {
+                    let combined = await contextService.fetchAllCalendarEvents(
+                        for: targetDay,
+                        googleFeeds: feeds,
+                        forceRefreshGoogle: forceRefreshGoogle
+                    )
+                    if (self.selectedEntry?.day ?? self.logicalToday) == targetDay {
+                        self.contextEvents = combined
+                    }
+                    self.isLoadingCalendars = false
+                }
+            } else {
+                isLoadingCalendars = false
+            }
+        } else {
+            contextEvents = []
+            isLoadingCalendars = false
+        }
+
         if settings.showPhotosContext {
             isLoadingContext = true
             Task {
                 let photos = await contextService.fetchPhotos(for: targetDay)
-                self.contextPhotos = photos
+                if (self.selectedEntry?.day ?? self.logicalToday) == targetDay {
+                    self.contextPhotos = photos
+                }
                 self.isLoadingContext = false
             }
         } else {
             contextPhotos = []
+            isLoadingContext = false
         }
+    }
+
+    public func addGoogleCalendarFeed(name: String, urlString: String, colorHex: String) throws {
+        let feed = GoogleCalendarFeed(name: name, colorHex: colorHex, isEnabled: true)
+        try KeychainStore.saveCalendarFeedURL(urlString, forFeedID: feed.id)
+        settings.googleCalendarFeeds.append(feed)
+        persistSettings()
+        refreshContextForSelectedEntry(forceRefreshGoogle: true)
+    }
+
+    public func setGoogleCalendarFeedEnabled(_ id: String, enabled: Bool) {
+        guard let idx = settings.googleCalendarFeeds.firstIndex(where: { $0.id == id }) else { return }
+        settings.googleCalendarFeeds[idx].isEnabled = enabled
+        persistSettings()
+        refreshContextForSelectedEntry()
+    }
+
+    public func removeGoogleCalendarFeed(_ id: String) {
+        KeychainStore.deleteCalendarFeedURL(forFeedID: id)
+        settings.googleCalendarFeeds.removeAll { $0.id == id }
+        persistSettings()
+        Task { await contextService.googleCalendarService.invalidateCache() }
+        refreshContextForSelectedEntry()
     }
 
     // MARK: - Journals Management & Search

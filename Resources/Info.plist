@@ -28,10 +28,14 @@
 	<string>Copyright © 2026 Yomani. All rights reserved.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Yomani uses your location to automatically tag journal entries with your city, place, and local weather.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Yomani optionally displays your calendar events in the Today's Context sidebar to help jog your memory while journaling.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Yomani optionally displays your calendar events in the Today's Context sidebar to help jog your memory while journaling.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Yomani optionally shows photos taken on the selected date in the Today's Context sidebar so you can attach them to your journal.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Yomani optionally reads photos from your library so you can attach them to journal entries.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Yomani optionally reads the currently playing track from Apple Music or Spotify to attach song metadata to your entry.</string>
 	<key>NSPrincipalClass</key>

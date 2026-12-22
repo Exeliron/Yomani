@@ -66,6 +66,9 @@ public struct RootContentView: View {
         .sheet(isPresented: $appState.isAIReflectPresented) {
             AIReflectSheet(appState: appState, palette: palette)
         }
+        .sheet(isPresented: $appState.isGoogleCalendarSheetPresented) {
+            GoogleCalendarSheet(appState: appState, palette: palette)
+        }
         .animation(.easeInOut(duration: 0.2), value: appState.isFocusMode)
         .animation(.easeInOut(duration: 0.2), value: appState.isCommandPalettePresented)
         .animation(.easeInOut(duration: 0.2), value: appState.toastMessage)

@@ -69,4 +69,65 @@ public enum KeychainStore {
     public static func hasAPIKey(for provider: AIProviderKind) -> Bool {
         loadAPIKey(for: provider) != nil
     }
+
+    // MARK: - Private Google Calendar Secret iCal URLs
+
+    private static let calendarFeedService = "com.yomani.google-calendar-feeds"
+
+    public static func saveCalendarFeedURL(_ urlString: String, forFeedID feedID: String) throws {
+        let trimmed = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            deleteCalendarFeedURL(forFeedID: feedID)
+            return
+        }
+        let data = Data(trimmed.utf8)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: calendarFeedService,
+            kSecAttrAccount as String: feedID
+        ]
+        let attributes: [String: Any] = [
+            kSecValueData as String: data
+        ]
+        let updateStatus = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if updateStatus == errSecItemNotFound {
+            var newItem = query
+            newItem[kSecValueData as String] = data
+            newItem[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            let addStatus = SecItemAdd(newItem as CFDictionary, nil)
+            guard addStatus == errSecSuccess else {
+                throw NSError(domain: NSOSStatusErrorDomain, code: Int(addStatus))
+            }
+        } else if updateStatus != errSecSuccess {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(updateStatus))
+        }
+    }
+
+    public static func loadCalendarFeedURL(forFeedID feedID: String) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: calendarFeedService,
+            kSecAttrAccount as String: feedID,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: AnyObject?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        guard status == errSecSuccess,
+              let data = result as? Data,
+              let value = String(data: data, encoding: .utf8),
+              !value.isEmpty else {
+            return nil
+        }
+        return value
+    }
+
+    public static func deleteCalendarFeedURL(forFeedID feedID: String) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: calendarFeedService,
+            kSecAttrAccount as String: feedID
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
 }

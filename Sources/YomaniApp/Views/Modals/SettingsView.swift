@@ -78,6 +78,15 @@ public struct SettingsView: View {
                 Toggle("Use Fahrenheit (°F)", isOn: $appState.settings.useFahrenheit)
                 Toggle("Auto-Capture Now Playing Music (Apple Music / Spotify)", isOn: $appState.settings.autoCaptureMusic)
                 Toggle("Show Calendar Events in Context Drawer", isOn: $appState.settings.showCalendarContext)
+                HStack {
+                    Text("Google Calendars Connected: \(appState.settings.googleCalendarFeeds.count)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Manage Google Calendars…") {
+                        appState.isGoogleCalendarSheetPresented = true
+                    }
+                }
                 Toggle("Show Daily Photos in Context Drawer", isOn: $appState.settings.showPhotosContext)
             }
         }

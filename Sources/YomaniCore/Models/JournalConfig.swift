@@ -246,6 +246,25 @@ public enum AIProviderKind: String, Codable, CaseIterable, Sendable {
     }
 }
 
+public struct GoogleCalendarFeed: Identifiable, Codable, Hashable, Sendable {
+    public var id: String
+    public var name: String
+    public var colorHex: String
+    public var isEnabled: Bool
+
+    public init(
+        id: String = UUID().uuidString.lowercased(),
+        name: String,
+        colorHex: String = "#4285F4",
+        isEnabled: Bool = true
+    ) {
+        self.id = id
+        self.name = name
+        self.colorHex = colorHex
+        self.isEnabled = isEnabled
+    }
+}
+
 public struct AppSettings: Codable, Hashable, Sendable {
     public var themeMode: YomaniThemeMode = .warmLight
     public var fontFamily: EditorFontFamily = .editorialSerif
@@ -275,6 +294,8 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var autoCaptureMusic: Bool = false
     public var showCalendarContext: Bool = true
     public var showPhotosContext: Bool = true
+    /// Direct Google Calendar feeds (secret iCal URLs stored securely in macOS Keychain).
+    public var googleCalendarFeeds: [GoogleCalendarFeed] = []
 
     /// Privacy & Security.
     public var appLockEnabled: Bool = false
