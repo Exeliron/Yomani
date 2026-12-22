@@ -34,11 +34,18 @@ APP_DEST="/Applications/Yomani.app"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" "$APP_SRC/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $APP_BUILD" "$APP_SRC/Contents/Info.plist"
 
-echo "→ Signing Yomani.app (ad-hoc)..."
-if [ -d "$APP_SRC/Contents/Frameworks" ]; then
-  find "$APP_SRC/Contents/Frameworks" -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" \) -exec codesign --force --sign - {} \;
+SIGN_IDENTITY="-"
+if security find-identity -v -p codesigning 2>/dev/null | grep -q "Yomani Local"; then
+  SIGN_IDENTITY="Yomani Local"
+elif FIRST_ID="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development|Developer ID Application/{print $2; exit}')" && [ -n "$FIRST_ID" ]; then
+  SIGN_IDENTITY="$FIRST_ID"
 fi
-codesign --force --sign - "$APP_SRC"
+
+echo "→ Signing Yomani.app (identity: ${SIGN_IDENTITY})..."
+if [ -d "$APP_SRC/Contents/Frameworks" ]; then
+  find "$APP_SRC/Contents/Frameworks" -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" \) -exec codesign --force --sign "$SIGN_IDENTITY" {} \;
+fi
+codesign --force --sign "$SIGN_IDENTITY" "$APP_SRC"
 
 echo "→ Installing to $APP_DEST..."
 osascript -e 'tell application "Yomani" to quit' 2>/dev/null || true
