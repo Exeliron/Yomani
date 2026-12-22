@@ -7,6 +7,11 @@ public struct RightDrawerView: View {
     @Bindable var appState: AppState
     let palette: YomaniPalette
 
+    @State private var isEditingPlace: Bool = false
+    @State private var placeQuery: String = ""
+    @State private var placeResults: [EntryLocation] = []
+    @State private var isSearchingPlaces: Bool = false
+
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -336,26 +341,90 @@ public struct RightDrawerView: View {
     }
 
     private func metadataSection(for entry: JournalEntry) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text("METADATA")
+                Text("PLACE & METADATA")
                     .font(.system(size: 10.5, weight: .semibold))
                     .tracking(0.8)
                     .foregroundStyle(palette.mutedText)
                 Spacer()
+                Button("Set Place") {
+                    placeQuery = entry.location?.name ?? ""
+                    placeResults = []
+                    isEditingPlace = true
+                }
+                .font(.system(size: 11))
+                .buttonStyle(.plain)
+                .foregroundStyle(palette.accent)
+                .popover(isPresented: $isEditingPlace) {
+                    placePickerPopover
+                }
+
                 Button("Refresh") {
                     Task { await appState.captureMetadataForEntry(entryID: entry.id) }
                 }
                 .font(.system(size: 11))
                 .buttonStyle(.plain)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(palette.mutedText)
             }
 
             if let loc = entry.location {
-                Label(loc.name, systemImage: "mappin.and.ellipse")
-                    .font(.system(size: 12))
-                    .foregroundStyle(palette.secondaryText)
+                VStack(alignment: .leading, spacing: 6) {
+                    // Embedded Interactive Google Maps Mini Preview
+                    GoogleMapsWebView(location: loc, zoom: 14)
+                        .frame(height: 132)
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(palette.border, lineWidth: 1))
+
+                    HStack(spacing: 5) {
+                        Image(systemName: "mappin.and.ellipse")
+                            .font(.system(size: 11))
+                            .foregroundStyle(palette.accent)
+                        Text(loc.name)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(palette.primaryText)
+                            .lineLimit(2)
+                    }
+
+                    HStack(spacing: 6) {
+                        Button {
+                            appState.openLocationOnMap(entryID: entry.id)
+                        } label: {
+                            Label("Full Map", systemImage: "map")
+                                .font(.system(size: 11))
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+
+                        if let url = LocationMetadataService.googleMapsURL(for: loc) {
+                            Button {
+                                NSWorkspace.shared.open(url)
+                            } label: {
+                                Label("Google Maps", systemImage: "arrow.up.right.square")
+                                    .font(.system(size: 11))
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                        }
+                    }
+                }
+            } else {
+                Button {
+                    placeQuery = ""
+                    placeResults = []
+                    isEditingPlace = true
+                } label: {
+                    Label("Add Place on Map", systemImage: "mappin.and.ellipse")
+                        .font(.system(size: 12))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 5)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
+
             if let weather = entry.weather {
                 Label(
                     "\(weather.condition), \(weather.formattedTemperature(useFahrenheit: appState.settings.useFahrenheit))",
@@ -383,5 +452,69 @@ public struct RightDrawerView: View {
                 .foregroundStyle(palette.mutedText)
                 .lineLimit(2)
         }
+    }
+
+    private var placePickerPopover: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Set Entry Place")
+                .font(.headline)
+            HStack(spacing: 6) {
+                TextField("Search city, cafe, neighborhood…", text: $placeQuery)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit {
+                        Task { await runPlaceSearch() }
+                    }
+                Button("Search") {
+                    Task { await runPlaceSearch() }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(placeQuery.trimmingCharacters(in: .whitespaces).isEmpty || isSearchingPlaces)
+            }
+
+            if isSearchingPlaces {
+                ProgressView().scaleEffect(0.7)
+            } else if !placeResults.isEmpty {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(placeResults, id: \.self) { loc in
+                            Button {
+                                appState.setSelectedEntryLocation(loc)
+                                isEditingPlace = false
+                            } label: {
+                                HStack {
+                                    Image(systemName: "mappin.circle.fill")
+                                        .foregroundStyle(palette.accent)
+                                    Text(loc.name)
+                                        .font(.system(size: 12.5))
+                                        .lineLimit(2)
+                                    Spacer()
+                                }
+                                .padding(6)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .frame(maxHeight: 190)
+            }
+
+            if appState.selectedEntry?.location != nil {
+                Divider()
+                Button("Remove Location", role: .destructive) {
+                    appState.setSelectedEntryLocation(nil)
+                    isEditingPlace = false
+                }
+                .font(.caption)
+            }
+        }
+        .padding(14)
+        .frame(width: 300)
+    }
+
+    private func runPlaceSearch() async {
+        isSearchingPlaces = true
+        placeResults = await appState.locationService.searchPlaces(query: placeQuery)
+        isSearchingPlaces = false
     }
 }

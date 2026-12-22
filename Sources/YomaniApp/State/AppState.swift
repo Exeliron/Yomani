@@ -64,6 +64,7 @@ public final class AppState {
     public var selectedDestination: NavigationDestination = .timeline
     public var selectedJournalFilterID: String? = nil // nil = All Journals
     public var selectedEntryID: String? = nil
+    public var focusedMapLocationEntryID: String? = nil
     public var searchFilter: SearchFilter = SearchFilter()
     public var searchHits: [SearchHit] = []
 
@@ -610,6 +611,33 @@ public final class AppState {
         } else {
             showToast("No track currently playing in Apple Music or Spotify")
         }
+    }
+
+    public func setSelectedEntryLocation(_ location: EntryLocation?) {
+        guard var entry = selectedEntry else { return }
+        entry.location = location
+        replaceEntryInMemory(entry)
+        saveEntry(entry)
+
+        if let location, settings.autoCaptureWeather {
+            let entryID = entry.id
+            Task {
+                if let weather = await WeatherService.fetchCurrentWeather(
+                    latitude: location.latitude,
+                    longitude: location.longitude
+                ), let idx = self.entries.firstIndex(where: { $0.id == entryID }) {
+                    var latest = self.entries[idx]
+                    latest.weather = weather
+                    self.replaceEntryInMemory(latest)
+                    self.saveEntry(latest)
+                }
+            }
+        }
+    }
+
+    public func openLocationOnMap(entryID: String) {
+        focusedMapLocationEntryID = entryID
+        selectedDestination = .map
     }
 
     private func scheduleDebouncedAutosave() {

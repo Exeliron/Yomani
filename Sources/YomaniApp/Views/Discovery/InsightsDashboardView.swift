@@ -1,9 +1,24 @@
 import SwiftUI
+import AppKit
 import YomaniCore
+
+public enum SquaresGroupingMode: String, CaseIterable, Sendable {
+    case continuous = "Continuous"
+    case byMonth = "By Month"
+}
+
+private struct MonthBucket<T>: Identifiable {
+    let id: String
+    let label: String
+    let items: [T]
+}
 
 public struct InsightsDashboardView: View {
     @Bindable var appState: AppState
     let palette: YomaniPalette
+
+    @State private var writingGrouping: SquaresGroupingMode = .byMonth
+    @State private var habitGrouping: SquaresGroupingMode = .byMonth
 
     public var body: some View {
         let snap = appState.insightsSnapshot
@@ -64,13 +79,13 @@ public struct InsightsDashboardView: View {
                 // 2. Book-Length Lifetime Milestones Shelf
                 bookMilestonesSection(snap.bookMilestones)
 
-                // 3. 180-Day 750-Word Heatmap
+                // 3. 180-Day 750-Word Heatmap (Continuous / By Month)
                 writingHeatmapSection(snap.heatmapCells)
 
-                // 4. Habit Streaks & Mood x Habit Correlations
-                habitsInsightsSection(snap.habitInsights)
+                // 4. Habit Streaks, Visual Squares (Continuous / By Month) & Mood x Habit Correlations
+                habitsInsightsSection(snap.habitInsights, allCells: snap.heatmapCells)
 
-                // 5. Top Tags & Top Locations
+                // 5. Top Tags & Interactive Top Places
                 HStack(alignment: .top, spacing: 16) {
                     if !snap.topTags.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
@@ -101,20 +116,57 @@ public struct InsightsDashboardView: View {
 
                     if !snap.topLocations.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("TOP PLACES")
-                                .font(.system(size: 10.5, weight: .semibold))
-                                .tracking(0.8)
-                                .foregroundStyle(palette.mutedText)
-                            ForEach(snap.topLocations, id: \.0) { loc, count in
-                                HStack {
-                                    Label(loc, systemImage: "mappin.and.ellipse")
-                                        .font(.system(size: 12.5))
-                                        .foregroundStyle(palette.primaryText)
-                                    Spacer()
-                                    Text("\(count) entries")
-                                        .font(.caption)
-                                        .foregroundStyle(palette.mutedText)
+                            HStack {
+                                Text("TOP PLACES")
+                                    .font(.system(size: 10.5, weight: .semibold))
+                                    .tracking(0.8)
+                                    .foregroundStyle(palette.mutedText)
+                                Spacer()
+                                Text("Click to view on Google Maps")
+                                    .font(.system(size: 10.5))
+                                    .foregroundStyle(palette.mutedText)
+                            }
+                            ForEach(snap.topLocations, id: \.0) { locName, count in
+                                let sampleEntry = appState.entries.first { $0.location?.name == locName }
+                                HStack(spacing: 8) {
+                                    Button {
+                                        if let sampleEntry {
+                                            appState.openLocationOnMap(entryID: sampleEntry.id)
+                                        } else {
+                                            appState.selectedDestination = .map
+                                        }
+                                    } label: {
+                                        HStack {
+                                            Label(locName, systemImage: "mappin.and.ellipse")
+                                                .font(.system(size: 12.5, weight: .medium))
+                                                .foregroundStyle(palette.primaryText)
+                                                .lineLimit(1)
+                                            Spacer()
+                                            Text("\(count) \(count == 1 ? "entry" : "entries")")
+                                                .font(.caption)
+                                                .foregroundStyle(palette.mutedText)
+                                        }
+                                        .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+
+                                    if let loc = sampleEntry?.location,
+                                       let url = LocationMetadataService.googleMapsURL(for: loc) {
+                                        Button {
+                                            NSWorkspace.shared.open(url)
+                                        } label: {
+                                            Image(systemName: "arrow.up.right.square")
+                                                .font(.system(size: 11.5))
+                                                .foregroundStyle(palette.accent)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .help("Open \(locName) in Google Maps")
+                                    }
                                 }
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .background(palette.canvasBackground)
+                                .clipShape(RoundedRectangle(cornerRadius: 7))
                             }
                         }
                         .padding(16)
@@ -216,13 +268,23 @@ public struct InsightsDashboardView: View {
 
     private func writingHeatmapSection(_ cells: [DailyHeatmapCell]) -> some View {
         let rows = Array(repeating: GridItem(.fixed(12), spacing: 4), count: 7)
+        let buckets = groupCellsByMonth(cells)
+
         return VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            HStack(spacing: 12) {
                 Text("WRITING CONSISTENCY (LAST 180 DAYS)")
                     .font(.system(size: 10.5, weight: .semibold))
                     .tracking(0.8)
                     .foregroundStyle(palette.mutedText)
                 Spacer()
+                Picker("", selection: $writingGrouping) {
+                    ForEach(SquaresGroupingMode.allCases, id: \.self) { mode in
+                        Text(mode.rawValue).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 170)
+
                 HStack(spacing: 6) {
                     legendDot(palette.border, label: "0w")
                     legendDot(Color(hex: "#D49B3B").opacity(0.55), label: "250w+")
@@ -232,15 +294,37 @@ public struct InsightsDashboardView: View {
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHGrid(rows: rows, spacing: 4) {
-                    ForEach(cells) { cell in
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(heatmapColor(for: cell))
-                            .frame(width: 12, height: 12)
-                            .help("\(cell.day.isoString): \(cell.wordCount) words")
+                if writingGrouping == .continuous {
+                    LazyHGrid(rows: rows, spacing: 4) {
+                        ForEach(cells) { cell in
+                            RoundedRectangle(cornerRadius: 3)
+                                .fill(heatmapColor(for: cell))
+                                .frame(width: 12, height: 12)
+                                .help("\(cell.day.isoString): \(cell.wordCount) words")
+                        }
                     }
+                    .padding(.vertical, 4)
+                } else {
+                    HStack(alignment: .top, spacing: 16) {
+                        ForEach(buckets) { bucket in
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(bucket.label)
+                                    .font(.system(size: 10.5, weight: .semibold))
+                                    .foregroundStyle(palette.secondaryText)
+                                monthCalendarSquares(cells: bucket.items) { cell in
+                                    heatmapColor(for: cell)
+                                } tooltip: { cell in
+                                    "\(cell.day.isoString): \(cell.wordCount) words"
+                                }
+                            }
+                            .padding(9)
+                            .background(palette.canvasBackground)
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                            .overlay(RoundedRectangle(cornerRadius: 9).stroke(palette.border, lineWidth: 1))
+                        }
+                    }
+                    .padding(.vertical, 4)
                 }
-                .padding(.vertical, 4)
             }
         }
         .padding(18)
@@ -249,14 +333,25 @@ public struct InsightsDashboardView: View {
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(palette.border, lineWidth: 1))
     }
 
-    private func habitsInsightsSection(_ insights: [HabitInsight]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
+    private func habitsInsightsSection(_ insights: [HabitInsight], allCells: [DailyHeatmapCell]) -> some View {
+        let rows = Array(repeating: GridItem(.fixed(11), spacing: 3.5), count: 7)
+        let monthBuckets = groupCellsByMonth(allCells)
+
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
                 Text("HABITS & MOOD CORRELATIONS")
                     .font(.system(size: 10.5, weight: .semibold))
                     .tracking(0.8)
                     .foregroundStyle(palette.mutedText)
                 Spacer()
+                Picker("", selection: $habitGrouping) {
+                    ForEach(SquaresGroupingMode.allCases, id: \.self) { mode in
+                        Text(mode.rawValue).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 170)
+
                 Button("Manage Habits") {
                     appState.isHabitManagerPresented = true
                 }
@@ -270,44 +365,88 @@ public struct InsightsDashboardView: View {
                     .foregroundStyle(palette.secondaryText)
             } else {
                 ForEach(insights) { item in
-                    HStack(spacing: 14) {
-                        Image(systemName: item.habit.iconName)
-                            .font(.system(size: 16))
-                            .foregroundStyle(Color(hex: item.habit.colorHex))
-                            .frame(width: 28, height: 28)
-                            .background(Color(hex: item.habit.colorHex).opacity(0.14))
-                            .clipShape(RoundedRectangle(cornerRadius: 7))
+                    let habitColor = Color(hex: item.habit.colorHex)
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 14) {
+                            Image(systemName: item.habit.iconName)
+                                .font(.system(size: 16))
+                                .foregroundStyle(habitColor)
+                                .frame(width: 28, height: 28)
+                                .background(habitColor.opacity(0.14))
+                                .clipShape(RoundedRectangle(cornerRadius: 7))
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.habit.title)
-                                .font(.system(size: 13.5, weight: .semibold))
-                                .foregroundStyle(palette.primaryText)
-                            if let delta = item.moodDelta, let done = item.avgMoodWhenDone {
-                                let sign = delta >= 0 ? "+" : ""
-                                Text(String(format: "Avg mood %.1f when done (%@%.1f vs skipped)", done, sign, delta))
-                                    .font(.system(size: 11.5))
-                                    .foregroundStyle(delta >= 0.2 ? palette.successGreen : palette.secondaryText)
-                            } else {
-                                Text("Log a few more moods to reveal mood impact")
-                                    .font(.system(size: 11.5))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.habit.title)
+                                    .font(.system(size: 13.5, weight: .semibold))
+                                    .foregroundStyle(palette.primaryText)
+                                if let delta = item.moodDelta, let done = item.avgMoodWhenDone {
+                                    let sign = delta >= 0 ? "+" : ""
+                                    Text(String(format: "Avg mood %.1f when done (%@%.1f vs skipped)", done, sign, delta))
+                                        .font(.system(size: 11.5))
+                                        .foregroundStyle(delta >= 0.2 ? palette.successGreen : palette.secondaryText)
+                                } else {
+                                    Text("Log a few more moods to reveal mood impact")
+                                        .font(.system(size: 11.5))
+                                        .foregroundStyle(palette.mutedText)
+                                }
+                            }
+
+                            Spacer()
+
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text("\(Int((item.completionRate30d * 100).rounded()))% (30d)")
+                                    .font(.system(size: 12.5, weight: .semibold))
+                                    .foregroundStyle(palette.primaryText)
+                                Text("Streak: \(item.currentStreak)d • Best: \(item.longestStreak)d")
+                                    .font(.system(size: 11))
                                     .foregroundStyle(palette.mutedText)
                             }
                         }
 
-                        Spacer()
-
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text("\(Int((item.completionRate30d * 100).rounded()))% (30d)")
-                                .font(.system(size: 12.5, weight: .semibold))
-                                .foregroundStyle(palette.primaryText)
-                            Text("Streak: \(item.currentStreak)d • Best: \(item.longestStreak)d")
-                                .font(.system(size: 11))
-                                .foregroundStyle(palette.mutedText)
+                        // Per-Habit Squares Grid (Continuous or Divided By Month)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            if habitGrouping == .continuous {
+                                LazyHGrid(rows: rows, spacing: 3.5) {
+                                    ForEach(allCells) { cell in
+                                        let done = item.completedDays.contains(cell.day)
+                                        let scheduled = item.habit.isScheduled(on: cell.day)
+                                        RoundedRectangle(cornerRadius: 2.5)
+                                            .fill(habitSquareColor(done: done, scheduled: scheduled, tint: habitColor))
+                                            .frame(width: 11, height: 11)
+                                            .help("\(cell.day.isoString): \(done ? "Completed" : (scheduled ? "Missed" : "Rest day"))")
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            } else {
+                                HStack(alignment: .top, spacing: 12) {
+                                    ForEach(monthBuckets) { bucket in
+                                        VStack(alignment: .leading, spacing: 5) {
+                                            Text(bucket.label)
+                                                .font(.system(size: 10, weight: .semibold))
+                                                .foregroundStyle(palette.mutedText)
+                                            monthCalendarSquares(cells: bucket.items, squareSize: 10.5) { cell in
+                                                let done = item.completedDays.contains(cell.day)
+                                                let scheduled = item.habit.isScheduled(on: cell.day)
+                                                return habitSquareColor(done: done, scheduled: scheduled, tint: habitColor)
+                                            } tooltip: { cell in
+                                                let done = item.completedDays.contains(cell.day)
+                                                return "\(cell.day.isoString): \(done ? "Done" : "Not done")"
+                                            }
+                                        }
+                                        .padding(7)
+                                        .background(palette.surfaceBackground.opacity(0.65))
+                                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(palette.border.opacity(0.8), lineWidth: 1))
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            }
                         }
                     }
-                    .padding(10)
+                    .padding(12)
                     .background(palette.canvasBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: 9))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(palette.border.opacity(0.7), lineWidth: 1))
                 }
             }
         }
@@ -315,6 +454,55 @@ public struct InsightsDashboardView: View {
         .background(palette.surfaceBackground)
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(palette.border, lineWidth: 1))
+    }
+
+    // MARK: - Month-Divided Square Grid Helpers
+
+    private func groupCellsByMonth(_ cells: [DailyHeatmapCell]) -> [MonthBucket<DailyHeatmapCell>] {
+        let f = DateFormatter()
+        f.dateFormat = "MMM yyyy"
+        var buckets: [MonthBucket<DailyHeatmapCell>] = []
+        var indexByKey: [String: Int] = [:]
+
+        for cell in cells {
+            let key = "\(cell.day.yearString)-\(cell.day.monthString)"
+            if let idx = indexByKey[key] {
+                let existing = buckets[idx]
+                buckets[idx] = MonthBucket(id: existing.id, label: existing.label, items: existing.items + [cell])
+            } else {
+                indexByKey[key] = buckets.count
+                buckets.append(MonthBucket(id: key, label: f.string(from: cell.day.toDate()), items: [cell]))
+            }
+        }
+        return buckets
+    }
+
+    private func monthCalendarSquares(
+        cells: [DailyHeatmapCell],
+        squareSize: CGFloat = 11.5,
+        colorForCell: @escaping (DailyHeatmapCell) -> Color,
+        tooltip: @escaping (DailyHeatmapCell) -> String
+    ) -> some View {
+        // Align first day of the month bucket onto its Sunday–Saturday weekday column (1=Sun ... 7=Sat)
+        let leadingBlanks = max(0, (cells.first?.day.weekday() ?? 1) - 1)
+        let columns = Array(repeating: GridItem(.fixed(squareSize), spacing: 3.5), count: 7)
+
+        return LazyVGrid(columns: columns, spacing: 3.5) {
+            ForEach(0..<leadingBlanks, id: \.self) { _ in
+                Color.clear.frame(width: squareSize, height: squareSize)
+            }
+            ForEach(cells) { cell in
+                RoundedRectangle(cornerRadius: 2.5)
+                    .fill(colorForCell(cell))
+                    .frame(width: squareSize, height: squareSize)
+                    .help(tooltip(cell))
+            }
+        }
+    }
+
+    private func habitSquareColor(done: Bool, scheduled: Bool, tint: Color) -> Color {
+        if done { return tint }
+        return scheduled ? palette.border.opacity(0.65) : palette.border.opacity(0.22)
     }
 
     private func heatmapColor(for cell: DailyHeatmapCell) -> Color {
