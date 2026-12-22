@@ -309,5 +309,9 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var aiProvider: AIProviderKind = .claude
     public var aiModelOverride: String = ""
 
+    /// Built-in GitHub Releases Self-Updater settings.
+    public var autoCheckForUpdates: Bool = true
+    public var updateRepoSlug: String = "Exeliron/Yomani"
+
     public init() {}
 }

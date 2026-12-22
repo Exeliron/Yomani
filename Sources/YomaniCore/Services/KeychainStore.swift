@@ -130,4 +130,70 @@ public enum KeychainStore {
         ]
         SecItemDelete(query as CFDictionary)
     }
+
+    // MARK: - Private GitHub Releases Update Token
+
+    private static let githubUpdateService = "com.yomani.github-update-token"
+    private static let githubUpdateAccount = "releases-pat"
+
+    public static func saveGitHubUpdateToken(_ token: String) throws {
+        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            deleteGitHubUpdateToken()
+            return
+        }
+        let data = Data(trimmed.utf8)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: githubUpdateService,
+            kSecAttrAccount as String: githubUpdateAccount
+        ]
+        let attributes: [String: Any] = [
+            kSecValueData as String: data
+        ]
+        let updateStatus = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if updateStatus == errSecItemNotFound {
+            var newItem = query
+            newItem[kSecValueData as String] = data
+            newItem[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            let addStatus = SecItemAdd(newItem as CFDictionary, nil)
+            guard addStatus == errSecSuccess else {
+                throw NSError(domain: NSOSStatusErrorDomain, code: Int(addStatus))
+            }
+        } else if updateStatus != errSecSuccess {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(updateStatus))
+        }
+    }
+
+    public static func loadGitHubUpdateToken() -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: githubUpdateService,
+            kSecAttrAccount as String: githubUpdateAccount,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: AnyObject?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        guard status == errSecSuccess,
+              let data = result as? Data,
+              let value = String(data: data, encoding: .utf8),
+              !value.isEmpty else {
+            return nil
+        }
+        return value
+    }
+
+    public static func deleteGitHubUpdateToken() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: githubUpdateService,
+            kSecAttrAccount as String: githubUpdateAccount
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+
+    public static func hasGitHubUpdateToken() -> Bool {
+        loadGitHubUpdateToken() != nil
+    }
 }

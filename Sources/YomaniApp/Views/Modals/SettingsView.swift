@@ -7,6 +7,8 @@ public struct SettingsView: View {
 
     @State private var apiKeyDraft: String = ""
     @State private var keySavedMessage: String?
+    @State private var githubTokenDraft: String = ""
+    @State private var githubTokenMsg: String?
 
     public init(appState: AppState) {
         self.appState = appState
@@ -25,6 +27,9 @@ public struct SettingsView: View {
 
             byoAITab
                 .tabItem { Label("Opt-In AI", systemImage: "sparkles") }
+
+            updatesTab
+                .tabItem { Label("Updates", systemImage: "arrow.down.circle") }
         }
         .padding(16)
         .onChange(of: appState.settings) { _, _ in
@@ -229,6 +234,67 @@ public struct SettingsView: View {
         .formStyle(.grouped)
         .onAppear {
             apiKeyDraft = KeychainStore.loadAPIKey(for: appState.settings.aiProvider) ?? ""
+        }
+    }
+
+    private var updatesTab: some View {
+        Form {
+            Section("In-App Software Updates") {
+                HStack {
+                    Text("Installed Version")
+                    Spacer()
+                    Text("v\(AppUpdaterService.currentVersionString) (build \(AppUpdaterService.currentBuildNumber))")
+                        .foregroundStyle(.secondary)
+                }
+                Toggle("Automatically check for updates on launch", isOn: $appState.settings.autoCheckForUpdates)
+                TextField("GitHub Repository (owner/repo)", text: $appState.settings.updateRepoSlug)
+                HStack {
+                    Button("Check for Updates Now…") {
+                        appState.isUpdateSheetPresented = true
+                    }
+                    .buttonStyle(.borderedProminent)
+                    Spacer()
+                    if let update = appState.availableUpdate {
+                        Text("Available: \(update.tagName)")
+                            .font(.caption)
+                            .foregroundStyle(.green)
+                    }
+                }
+            }
+
+            Section("Private Repo GitHub Token (macOS Keychain)") {
+                SecureField("github_pat_… (Contents: Read-only)", text: $githubTokenDraft)
+                HStack {
+                    Button("Save Token") {
+                        do {
+                            try KeychainStore.saveGitHubUpdateToken(githubTokenDraft)
+                            githubTokenMsg = githubTokenDraft.isEmpty ? "Token removed." : "Saved securely in Keychain."
+                        } catch {
+                            githubTokenMsg = "Keychain error: \(error.localizedDescription)"
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+
+                    if KeychainStore.hasGitHubUpdateToken() {
+                        Button("Remove Token", role: .destructive) {
+                            KeychainStore.deleteGitHubUpdateToken()
+                            githubTokenDraft = ""
+                            githubTokenMsg = "Token removed."
+                        }
+                    }
+
+                    if let msg = githubTokenMsg {
+                        Text(msg).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Text("Only needed while Exeliron/Yomani is private. Create a Fine-Grained PAT on GitHub scoped to Exeliron/Yomani with Contents: Read-only.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear {
+            githubTokenDraft = KeychainStore.loadGitHubUpdateToken() ?? ""
         }
     }
 

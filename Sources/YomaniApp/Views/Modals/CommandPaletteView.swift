@@ -43,6 +43,9 @@ public struct CommandPaletteView: View {
             },
             PaletteCommand(title: "Lock Yomani", subtitle: "Touch ID / Password lock (⌘L)", icon: "lock.fill") {
                 appState.lockManager.lockImmediately()
+            },
+            PaletteCommand(title: "Check for Updates…", subtitle: "Download latest Yomani release from GitHub", icon: "arrow.down.circle.fill") {
+                appState.isUpdateSheetPresented = true
             }
         ]
 

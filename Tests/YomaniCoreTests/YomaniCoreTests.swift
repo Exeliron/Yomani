@@ -186,4 +186,33 @@ final class YomaniCoreTests: XCTestCase {
         let thursdayEvents = GoogleCalendarService.events(fromICS: sampleICS, on: thursdayExcluded, calendar: cal)
         XCTAssertEqual(thursdayEvents.count, 0)
     }
+
+    func testAppUpdaterVersionComparisonAndReleaseParsing() throws {
+        XCTAssertTrue(AppUpdaterService.isVersion("v1.0.12", newerThan: "1.0.3"))
+        XCTAssertTrue(AppUpdaterService.isVersion("1.1.0", newerThan: "1.0.9"))
+        XCTAssertFalse(AppUpdaterService.isVersion("v1.0.5", newerThan: "1.0.5"))
+        XCTAssertFalse(AppUpdaterService.isVersion("1.0.4", newerThan: "1.0.5"))
+
+        let json = """
+        {
+          "tag_name": "v1.0.8",
+          "name": "Yomani v1.0.8",
+          "body": "Added in-app self-updater and Google Calendar support.",
+          "html_url": "https://github.com/Exeliron/Yomani/releases/tag/v1.0.8",
+          "published_at": "2026-12-22T07:50:00Z",
+          "assets": [
+            {
+              "name": "Yomani-macOS.zip",
+              "size": 4521000,
+              "url": "https://api.github.com/repos/Exeliron/Yomani/releases/assets/12345",
+              "browser_download_url": "https://github.com/Exeliron/Yomani/releases/download/v1.0.8/Yomani-macOS.zip"
+            }
+          ]
+        }
+        """
+        let release = try AppUpdaterService.parseReleaseJSON(Data(json.utf8))
+        XCTAssertEqual(release.tagName, "v1.0.8")
+        XCTAssertEqual(release.versionString, "1.0.8")
+        XCTAssertEqual(release.assetAPIURL.absoluteString, "https://api.github.com/repos/Exeliron/Yomani/releases/assets/12345")
+    }
 }

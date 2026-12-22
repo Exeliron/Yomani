@@ -17,6 +17,12 @@ struct YomaniApp: App {
         .windowStyle(.titleBar)
         .windowToolbarStyle(.unified(showsTitle: false))
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") {
+                    appState.isUpdateSheetPresented = true
+                }
+            }
+
             CommandGroup(replacing: .newItem) {
                 Button("Open Today's Page") {
                     appState.openOrCreateTodayEntry()

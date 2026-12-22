@@ -69,6 +69,32 @@ public struct RootContentView: View {
         .sheet(isPresented: $appState.isGoogleCalendarSheetPresented) {
             GoogleCalendarSheet(appState: appState, palette: palette)
         }
+        .sheet(isPresented: $appState.isUpdateSheetPresented) {
+            UpdateSheetView(appState: appState, palette: palette)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if let update = appState.availableUpdate, !appState.isFocusMode, appState.hasVault {
+                Button {
+                    appState.isUpdateSheetPresented = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "arrow.down.circle.fill")
+                            .foregroundStyle(.white)
+                        Text("Update to \(update.tagName)")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.white)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(palette.accent)
+                    .clipShape(Capsule())
+                    .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 18)
+                .padding(.bottom, 16)
+            }
+        }
         .animation(.easeInOut(duration: 0.2), value: appState.isFocusMode)
         .animation(.easeInOut(duration: 0.2), value: appState.isCommandPalettePresented)
         .animation(.easeInOut(duration: 0.2), value: appState.toastMessage)

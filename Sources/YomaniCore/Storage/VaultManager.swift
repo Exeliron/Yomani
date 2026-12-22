@@ -20,6 +20,7 @@ public enum VaultError: Error, LocalizedError, Sendable {
 /// Uses NSFileCoordinator and atomic writes so cloud sync services never see partial files.
 public final class VaultManager: @unchecked Sendable {
     private static let bookmarkDefaultsKey = "com.yomani.vaultSecurityScopedBookmark"
+    private static let pathFallbackDefaultsKey = "com.yomani.vaultPathFallback"
 
     public private(set) var vaultURL: URL?
     private var isAccessingSecurityScopedResource = false
@@ -34,19 +35,27 @@ public final class VaultManager: @unchecked Sendable {
         stopAccessingVault()
     }
 
-    // MARK: - Vault Selection & Security-Scoped Bookmarks
+    // MARK: - Vault Selection & Bookmarks (Sandboxed & Direct-Distribution Compatible)
 
     public func setVaultURL(_ url: URL, persistBookmark: Bool = true) throws {
         stopWatching()
         stopAccessingVault()
 
         if persistBookmark {
-            let bookmarkData = try url.bookmarkData(
+            UserDefaults.standard.set(url.path, forKey: Self.pathFallbackDefaultsKey)
+            if let scoped = try? url.bookmarkData(
                 options: [.withSecurityScope],
                 includingResourceValuesForKeys: nil,
                 relativeTo: nil
-            )
-            UserDefaults.standard.set(bookmarkData, forKey: Self.bookmarkDefaultsKey)
+            ) {
+                UserDefaults.standard.set(scoped, forKey: Self.bookmarkDefaultsKey)
+            } else if let standard = try? url.bookmarkData(
+                options: [],
+                includingResourceValuesForKeys: nil,
+                relativeTo: nil
+            ) {
+                UserDefaults.standard.set(standard, forKey: Self.bookmarkDefaultsKey)
+            }
         }
 
         self.vaultURL = url
@@ -55,18 +64,34 @@ public final class VaultManager: @unchecked Sendable {
     }
 
     public func restoreSavedVault() -> URL? {
-        guard let data = UserDefaults.standard.data(forKey: Self.bookmarkDefaultsKey) else {
-            return nil
-        }
+        var resolvedURL: URL?
         var isStale = false
-        guard let url = try? URL(
-            resolvingBookmarkData: data,
-            options: [.withSecurityScope],
-            relativeTo: nil,
-            bookmarkDataIsStale: &isStale
-        ) else {
-            return nil
+
+        if let data = UserDefaults.standard.data(forKey: Self.bookmarkDefaultsKey) {
+            if let scoped = try? URL(
+                resolvingBookmarkData: data,
+                options: [.withSecurityScope],
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
+            ) {
+                resolvedURL = scoped
+            } else if let standard = try? URL(
+                resolvingBookmarkData: data,
+                options: [],
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
+            ) {
+                resolvedURL = standard
+            }
         }
+
+        if resolvedURL == nil,
+           let fallbackPath = UserDefaults.standard.string(forKey: Self.pathFallbackDefaultsKey),
+           FileManager.default.fileExists(atPath: fallbackPath) {
+            resolvedURL = URL(fileURLWithPath: fallbackPath, isDirectory: true)
+        }
+
+        guard let url = resolvedURL else { return nil }
         if isStale {
             _ = try? setVaultURL(url, persistBookmark: true)
             return url
@@ -82,6 +107,7 @@ public final class VaultManager: @unchecked Sendable {
         stopAccessingVault()
         vaultURL = nil
         UserDefaults.standard.removeObject(forKey: Self.bookmarkDefaultsKey)
+        UserDefaults.standard.removeObject(forKey: Self.pathFallbackDefaultsKey)
     }
 
     private func stopAccessingVault() {

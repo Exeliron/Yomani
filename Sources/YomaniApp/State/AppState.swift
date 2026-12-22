@@ -76,9 +76,16 @@ public final class AppState {
     public var isHabitManagerPresented: Bool = false
     public var isAIReflectPresented: Bool = false
     public var isGoogleCalendarSheetPresented: Bool = false
+    public var isUpdateSheetPresented: Bool = false
     public var isNewJournalPresented: Bool = false
     public var externalConflict: ExternalConflictState? = nil
     public var toastMessage: String? = nil
+
+    // MARK: - Self-Updater State
+    public var availableUpdate: AppReleaseInfo? = nil
+    public var isCheckingForUpdates: Bool = false
+    public var isInstallingUpdate: Bool = false
+    public var updateErrorMessage: String? = nil
 
     // MARK: - Today's Context Drawer State
     public var contextEvents: [CalendarContextItem] = []
@@ -283,6 +290,9 @@ public final class AppState {
             _ = await notificationManager.requestPermission()
             notificationManager.syncHabitReminders(habits: habits)
             refreshEveningNudge()
+            if settings.autoCheckForUpdates {
+                await checkForUpdates(silent: true)
+            }
         }
 
         vaultManager.startWatching { [weak self] in
@@ -966,6 +976,52 @@ public final class AppState {
         if let data = UserDefaults.standard.data(forKey: Self.settingsDefaultsKey),
            let decoded = try? JSONDecoder().decode(AppSettings.self, from: data) {
             self.settings = decoded
+        }
+    }
+
+    // MARK: - In-App Self-Updater
+
+    public func checkForUpdates(silent: Bool) async {
+        isCheckingForUpdates = true
+        if !silent { updateErrorMessage = nil }
+        do {
+            let latest = try await AppUpdaterService.checkLatestRelease(repoSlug: settings.updateRepoSlug)
+            let localVersion = AppUpdaterService.currentVersionString
+            if AppUpdaterService.isVersion(latest.versionString, newerThan: localVersion) {
+                self.availableUpdate = latest
+                self.updateErrorMessage = nil
+                if !silent {
+                    showToast("Update available: \(latest.title)")
+                }
+            } else {
+                self.availableUpdate = nil
+                self.updateErrorMessage = nil
+            }
+        } catch {
+            if !silent {
+                self.updateErrorMessage = error.localizedDescription
+            }
+        }
+        isCheckingForUpdates = false
+    }
+
+    public func installAvailableUpdate() async {
+        guard let release = availableUpdate else { return }
+        isInstallingUpdate = true
+        updateErrorMessage = nil
+        saveSelectedEntryNow()
+
+        do {
+            let stagedApp = try await AppUpdaterService.downloadAndStageUpdate(release: release)
+            let targetApp = AppUpdaterService.resolvedInstallDestinationURL()
+            try AppUpdaterService.launchSwapAndRelaunchHelper(
+                stagedAppURL: stagedApp,
+                destinationAppURL: targetApp
+            )
+            NSApplication.shared.terminate(nil)
+        } catch {
+            self.updateErrorMessage = error.localizedDescription
+            self.isInstallingUpdate = false
         }
     }
 
