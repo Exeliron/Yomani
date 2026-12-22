@@ -128,39 +128,40 @@ public final class NotificationManager: NSObject, UNUserNotificationCenterDelega
 
     public nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse,
-        withCompletionHandler completionHandler: @escaping () -> Void
-    ) {
+        didReceive response: UNNotificationResponse
+    ) async {
         let userInfo = response.notification.request.content.userInfo
         let habitID = userInfo["habitID"] as? String
         let habitTitle = userInfo["habitTitle"] as? String ?? "Habit"
         let actionID = response.actionIdentifier
 
-        Task { @MainActor in
+        await MainActor.run {
             if actionID == Self.markDoneActionID, let habitID {
                 self.onMarkHabitDoneFromNotification?(habitID)
-            } else if actionID == Self.snoozeActionID, let habitID {
-                let snoozeContent = UNMutableNotificationContent()
-                snoozeContent.title = "Yomani Habit Reminder (Snoozed)"
-                snoozeContent.body = habitTitle
-                snoozeContent.sound = .default
-                snoozeContent.categoryIdentifier = Self.habitCategoryID
-                snoozeContent.userInfo = ["habitID": habitID, "habitTitle": habitTitle]
-                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 30 * 60, repeats: false)
-                let id = "com.yomani.snooze.\(habitID).\(Int(Date().timeIntervalSince1970))"
-                UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: snoozeContent, trigger: trigger))
-            } else {
+            } else if actionID != Self.snoozeActionID {
                 self.onOpenTodayFromNotification?()
             }
-            completionHandler()
+        }
+
+        if actionID == Self.snoozeActionID, let habitID {
+            let snoozeContent = UNMutableNotificationContent()
+            snoozeContent.title = "Yomani Habit Reminder (Snoozed)"
+            snoozeContent.body = habitTitle
+            snoozeContent.sound = .default
+            snoozeContent.categoryIdentifier = Self.habitCategoryID
+            snoozeContent.userInfo = ["habitID": habitID, "habitTitle": habitTitle]
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 30 * 60, repeats: false)
+            let id = "com.yomani.snooze.\(habitID).\(Int(Date().timeIntervalSince1970))"
+            try? await UNUserNotificationCenter.current().add(
+                UNNotificationRequest(identifier: id, content: snoozeContent, trigger: trigger)
+            )
         }
     }
 
     public nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
-    ) {
-        completionHandler([.banner, .sound])
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
     }
 }

@@ -36,7 +36,8 @@ public final class ContextDrawerService {
     }
 
     public func requestCalendarAccess() async -> Bool {
-        (try? await eventStore.requestFullAccessToEvents()) ?? false
+        let store = EKEventStore()
+        return (try? await store.requestFullAccessToEvents()) ?? false
     }
 
     public func fetchEvents(for day: LocalDay) -> [CalendarContextItem] {
@@ -76,6 +77,10 @@ public final class ContextDrawerService {
         return status == .authorized || status == .limited
     }
 
+    private struct SendableImageBox: @unchecked Sendable {
+        let image: NSImage?
+    }
+
     public func fetchPhotos(for day: LocalDay, limit: Int = 16) async -> [PhotoContextItem] {
         let status = photosAuthorizationStatus()
         guard status == .authorized || status == .limited else { return [] }
@@ -109,7 +114,7 @@ public final class ContextDrawerService {
 
         var items: [PhotoContextItem] = []
         for asset in assets {
-            let image: NSImage? = await withCheckedContinuation { cont in
+            let box: SendableImageBox = await withCheckedContinuation { cont in
                 var resumed = false
                 imageManager.requestImage(
                     for: asset,
@@ -119,11 +124,11 @@ public final class ContextDrawerService {
                 ) { img, _ in
                     if !resumed {
                         resumed = true
-                        cont.resume(returning: img)
+                        cont.resume(returning: SendableImageBox(image: img))
                     }
                 }
             }
-            if let image {
+            if let image = box.image {
                 items.append(PhotoContextItem(
                     id: asset.localIdentifier,
                     asset: asset,
