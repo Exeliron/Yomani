@@ -47,8 +47,9 @@ public final class NotificationManager: NSObject, UNUserNotificationCenterDelega
 
     /// Rebuilds all scheduled habit notifications cleanly whenever habits change.
     public func syncHabitReminders(habits: [HabitDefinition]) {
-        let center = UNUserNotificationCenter.current()
-        center.getPendingNotificationRequests { requests in
+        Task {
+            let center = UNUserNotificationCenter.current()
+            let requests = await center.pendingNotificationRequests()
             let habitIDs = requests
                 .map(\.identifier)
                 .filter { $0.hasPrefix("com.yomani.habit.") }
@@ -79,7 +80,7 @@ public final class NotificationManager: NSObject, UNUserNotificationCenterDelega
 
                     let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
                     let id = "com.yomani.habit.\(habit.id).wd\(weekday)"
-                    center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+                    try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
                 }
             }
         }
