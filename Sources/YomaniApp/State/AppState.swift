@@ -86,6 +86,7 @@ public final class AppState {
     public var availableUpdate: AppReleaseInfo? = nil
     public var isCheckingForUpdates: Bool = false
     public var isInstallingUpdate: Bool = false
+    public var updateProgressText: String = ""
     public var updateErrorMessage: String? = nil
 
     // MARK: - Today's Context Drawer State
@@ -1037,18 +1038,28 @@ public final class AppState {
         guard let release = availableUpdate else { return }
         isInstallingUpdate = true
         updateErrorMessage = nil
+        updateProgressText = "Starting download…"
         saveSelectedEntryNow()
 
         do {
-            let stagedApp = try await AppUpdaterService.downloadAndStageUpdate(release: release)
+            let stagedApp = try await AppUpdaterService.downloadAndStageUpdate(release: release) { stage in
+                Task { @MainActor in
+                    self.updateProgressText = stage
+                }
+            }
             let targetApp = AppUpdaterService.resolvedInstallDestinationURL()
             try AppUpdaterService.launchSwapAndRelaunchHelper(
                 stagedAppURL: stagedApp,
                 destinationAppURL: targetApp
             )
-            NSApplication.shared.terminate(nil)
+            // Dismiss modal sheet, flush defaults, and exit cleanly so the swap helper runs immediately.
+            isUpdateSheetPresented = false
+            UserDefaults.standard.synchronize()
+            try? await Task.sleep(for: .milliseconds(150))
+            Foundation.exit(0)
         } catch {
             self.updateErrorMessage = error.localizedDescription
+            self.updateProgressText = ""
             self.isInstallingUpdate = false
         }
     }

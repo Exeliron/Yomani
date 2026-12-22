@@ -177,27 +177,57 @@ public enum AppUpdaterService {
         )
     }
 
-    /// Downloads the release zip, extracts `Yomani.app`, validates it, and stages a detached helper script
-    /// that swaps the target `.app` bundle and relaunches Yomani once the current process terminates.
+    private final class CrossHostAuthStrippingDelegate: NSObject, URLSessionTaskDelegate, Sendable {
+        func urlSession(
+            _ session: URLSession,
+            task: URLSessionTask,
+            willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest,
+            completionHandler: @escaping (URLRequest?) -> Void
+        ) {
+            var next = request
+            if let oldHost = task.originalRequest?.url?.host?.lowercased(),
+               let newHost = request.url?.host?.lowercased(),
+               oldHost != newHost {
+                // GitHub redirects private release assets to signed S3/Azure URLs that reject GitHub Bearer tokens.
+                next.setValue(nil, forHTTPHeaderField: "Authorization")
+                next.setValue("*/*", forHTTPHeaderField: "Accept")
+            }
+            completionHandler(next)
+        }
+    }
+
+    /// Downloads the release zip, extracts `Yomani.app`, and validates the bundle.
     public static func downloadAndStageUpdate(
         release: AppReleaseInfo,
-        token: String? = KeychainStore.loadGitHubUpdateToken()
+        token: String? = KeychainStore.loadGitHubUpdateToken(),
+        onStage: (@Sendable (String) -> Void)? = nil
     ) async throws -> URL {
-        // For private repos, GitHub requires downloading via the API asset URL with `Accept: application/octet-stream`.
+        onStage?("Downloading \(release.tagName) (\(release.formattedSize))…")
+
         let downloadURL = (token?.isEmpty == false) ? release.assetAPIURL : release.assetBrowserURL
         var request = URLRequest(url: downloadURL)
-        request.timeoutInterval = 180
+        request.timeoutInterval = 45
         request.setValue("application/octet-stream", forHTTPHeaderField: "Accept")
         request.setValue("Yomani-macOS-Updater", forHTTPHeaderField: "User-Agent")
         if let token, !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
 
-        let (tempFileURL, response) = try await URLSession.shared.download(for: request)
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 30
+        config.timeoutIntervalForResource = 90
+        let delegate = CrossHostAuthStrippingDelegate()
+        let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+
+        let (tempFileURL, response) = try await session.download(for: request)
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             let code = (response as? HTTPURLResponse)?.statusCode ?? -1
-            throw AppUpdateError.networkFailure("Asset download failed (HTTP \(code))")
+            throw AppUpdateError.networkFailure("Asset download failed (HTTP \(code)). Check that your GitHub token has Contents: Read-only on Exeliron/Yomani.")
         }
+
+        onStage?("Extracting Yomani.app…")
 
         let stagingRoot = FileManager.default.temporaryDirectory
             .appendingPathComponent("yomani-update-\(UUID().uuidString)", isDirectory: true)
@@ -207,14 +237,17 @@ public enum AppUpdaterService {
         try FileManager.default.createDirectory(at: extractDir, withIntermediateDirectories: true)
         try FileManager.default.moveItem(at: tempFileURL, to: zipDest)
 
-        // Extract with macOS native `ditto` to preserve code signatures and symlinks.
-        let ditto = Process()
-        ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-        ditto.arguments = ["-xk", zipDest.path, extractDir.path]
-        try ditto.run()
-        ditto.waitUntilExit()
-        guard ditto.terminationStatus == 0 else {
-            throw AppUpdateError.extractionFailed("ditto exited with status \(ditto.terminationStatus)")
+        let exitCode: Int32 = try await Task.detached(priority: .userInitiated) {
+            let ditto = Process()
+            ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+            ditto.arguments = ["-xk", zipDest.path, extractDir.path]
+            try ditto.run()
+            ditto.waitUntilExit()
+            return ditto.terminationStatus
+        }.value
+
+        guard exitCode == 0 else {
+            throw AppUpdateError.extractionFailed("ditto exited with status \(exitCode)")
         }
 
         let extractedApp = extractDir.appendingPathComponent("Yomani.app")
@@ -223,6 +256,7 @@ public enum AppUpdaterService {
             throw AppUpdateError.extractionFailed("Extracted archive does not contain a valid Yomani.app bundle.")
         }
 
+        onStage?("Installing & relaunching Yomani…")
         return extractedApp
     }
 
@@ -238,7 +272,7 @@ public enum AppUpdaterService {
         return URL(fileURLWithPath: "/Applications/Yomani.app")
     }
 
-    /// Launches a detached shell helper that waits for this process to quit, atomically swaps the `.app` bundle,
+    /// Launches a truly detached shell helper that waits for this process to quit, atomically swaps the `.app` bundle,
     /// clears any quarantine attribute, and reopens the newly updated `Yomani.app`.
     public static func launchSwapAndRelaunchHelper(
         stagedAppURL: URL,
@@ -256,11 +290,11 @@ public enum AppUpdaterService {
         TARGET_APP="\(shellEscape(destinationAppURL.path))"
         BACKUP_APP="${TARGET_APP}.yomani-backup"
 
-        for i in $(seq 1 100); do
+        for i in $(seq 1 60); do
           if ! kill -0 "$OLD_PID" 2>/dev/null; then
             break
           fi
-          sleep 0.2
+          sleep 0.15
         done
 
         rm -rf "$BACKUP_APP"
@@ -277,20 +311,19 @@ public enum AppUpdaterService {
         fi
 
         /usr/bin/xattr -dr com.apple.quarantine "$TARGET_APP" 2>/dev/null || true
-        /usr/bin/open "$TARGET_APP"
+        /usr/bin/open -n "$TARGET_APP"
         rm -rf "\(shellEscape(stagingRoot.path))"
         """
 
         try script.write(to: scriptURL, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: scriptURL.path)
 
-        let helper = Process()
-        helper.executableURL = URL(fileURLWithPath: "/bin/bash")
-        helper.arguments = [scriptURL.path]
-        helper.standardInput = nil
-        helper.standardOutput = nil
-        helper.standardError = nil
-        try helper.run()
+        // Detach completely via nohup so terminating Yomani never kills the swap script.
+        let launcher = Process()
+        launcher.executableURL = URL(fileURLWithPath: "/bin/sh")
+        launcher.arguments = ["-c", "/usr/bin/nohup /bin/bash \"\(shellEscape(scriptURL.path))\" >/dev/null 2>&1 &"]
+        try launcher.run()
+        launcher.waitUntilExit()
     }
 
     private static func shellEscape(_ value: String) -> String {

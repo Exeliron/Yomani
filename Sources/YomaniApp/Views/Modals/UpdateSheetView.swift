@@ -73,7 +73,9 @@ public struct UpdateSheetView: View {
                                     Task { await appState.installAvailableUpdate() }
                                 } label: {
                                     Label(
-                                        appState.isInstallingUpdate ? "Downloading & Installing…" : "Download, Install & Relaunch",
+                                        appState.isInstallingUpdate
+                                            ? (appState.updateProgressText.isEmpty ? "Downloading & Installing…" : appState.updateProgressText)
+                                            : "Download, Install & Relaunch",
                                         systemImage: "arrow.triangle.2.circlepath"
                                     )
                                 }
@@ -84,6 +86,13 @@ public struct UpdateSheetView: View {
                                 if appState.isInstallingUpdate {
                                     ProgressView().scaleEffect(0.7)
                                 }
+                            }
+
+                            if let err = appState.updateErrorMessage {
+                                Label(err, systemImage: "exclamationmark.triangle.fill")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(.red)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                         .padding(14)
@@ -126,35 +135,45 @@ public struct UpdateSheetView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                     }
 
-                    // Private Repository Read-Only GitHub Token Box
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("PRIVATE GITHUB REPOSITORY ACCESS (STORED IN MACOS KEYCHAIN)")
-                            .font(.system(size: 10, weight: .semibold))
-                            .tracking(0.6)
-                            .foregroundStyle(palette.mutedText)
-                        Text("Because \(appState.settings.updateRepoSlug) is private, paste a GitHub Fine-Grained Token with **Contents: Read-only** access once. Leave blank if the repo is public.")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(palette.secondaryText)
-                        HStack(spacing: 8) {
-                            SecureField("github_pat_…", text: $tokenDraft)
-                                .textFieldStyle(.roundedBorder)
-                            Button("Save & Check") {
-                                do {
-                                    try KeychainStore.saveGitHubUpdateToken(tokenDraft)
-                                    tokenSavedMsg = tokenDraft.isEmpty ? "Token cleared." : "Saved in Keychain."
-                                    Task { await appState.checkForUpdates(silent: false) }
-                                } catch {
-                                    tokenSavedMsg = "Keychain error: \(error.localizedDescription)"
+                    // Optional Token DisclosureGroup (only needed if repo is ever made private again)
+                    DisclosureGroup("Optional: GitHub Token (only needed for private repos)") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Since \(appState.settings.updateRepoSlug) is public, no token is required. Leave blank unless you switch the repository back to private.")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(palette.secondaryText)
+                            HStack(spacing: 8) {
+                                SecureField("Optional github_pat_…", text: $tokenDraft)
+                                    .textFieldStyle(.roundedBorder)
+                                Button("Save & Check") {
+                                    do {
+                                        try KeychainStore.saveGitHubUpdateToken(tokenDraft)
+                                        tokenSavedMsg = tokenDraft.isEmpty ? "Token cleared." : "Saved in Keychain."
+                                        Task { await appState.checkForUpdates(silent: false) }
+                                    } catch {
+                                        tokenSavedMsg = "Keychain error: \(error.localizedDescription)"
+                                    }
+                                }
+                                .buttonStyle(.bordered)
+                                if KeychainStore.hasGitHubUpdateToken() {
+                                    Button("Clear", role: .destructive) {
+                                        KeychainStore.deleteGitHubUpdateToken()
+                                        tokenDraft = ""
+                                        tokenSavedMsg = "Token cleared."
+                                        Task { await appState.checkForUpdates(silent: false) }
+                                    }
+                                    .buttonStyle(.bordered)
                                 }
                             }
-                            .buttonStyle(.bordered)
+                            if let tokenSavedMsg {
+                                Text(tokenSavedMsg)
+                                    .font(.caption2)
+                                    .foregroundStyle(palette.secondaryText)
+                            }
                         }
-                        if let tokenSavedMsg {
-                            Text(tokenSavedMsg)
-                                .font(.caption2)
-                                .foregroundStyle(palette.secondaryText)
-                        }
+                        .padding(.top, 6)
                     }
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(palette.mutedText)
                     .padding(12)
                     .background(palette.surfaceBackground)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
