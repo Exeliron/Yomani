@@ -112,6 +112,7 @@ public final class AppState {
 
     // MARK: - Autosave & Active Writing Timer
     private var autosaveTask: Task<Void, Never>?
+    private var isSelectedEntryDirty: Bool = false
     private var writingSecondsTimer: Timer?
     private var lastSavedDiskMTime: [String: Date] = [:]
     private var hasPlayedGoalChimeToday: Bool = false
@@ -322,6 +323,9 @@ public final class AppState {
 
     private func handleExternalVaultChange() {
         guard hasVault else { return }
+        if isSelectedEntryDirty {
+            return
+        }
         if let active = selectedEntry,
            let journal = journals.first(where: { $0.id == active.journalID }),
            let diskMTime = vaultManager.fileModificationDate(for: active.relativePath),
@@ -338,6 +342,9 @@ public final class AppState {
 
     public func resolveConflictReload() {
         guard let conflict = externalConflict else { return }
+        autosaveTask?.cancel()
+        autosaveTask = nil
+        isSelectedEntryDirty = false
         replaceEntryInMemory(conflict.diskEntry)
         if let mtime = vaultManager.fileModificationDate(for: conflict.diskEntry.relativePath) {
             lastSavedDiskMTime[conflict.diskEntry.id] = mtime
@@ -347,6 +354,7 @@ public final class AppState {
 
     public func resolveConflictKeepMine() {
         externalConflict = nil
+        isSelectedEntryDirty = true
         saveSelectedEntryNow()
     }
 
@@ -356,6 +364,7 @@ public final class AppState {
         active.body += divider + conflict.diskEntry.body
         replaceEntryInMemory(active)
         externalConflict = nil
+        isSelectedEntryDirty = true
         saveSelectedEntryNow()
     }
 
@@ -437,6 +446,7 @@ public final class AppState {
         entry.body = newBody
         entry.wordCount = WordCountEngine.countWords(in: newBody)
         entry.wordGoalMet = entry.wordCount >= entry.wordGoal
+        isSelectedEntryDirty = true
         replaceEntryInMemory(entry)
 
         if !newBody.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isLandingStripFolded {
@@ -461,6 +471,7 @@ public final class AppState {
     public func updateSelectedEntryTitle(_ newTitle: String) {
         guard var entry = selectedEntry else { return }
         entry.title = newTitle
+        isSelectedEntryDirty = true
         replaceEntryInMemory(entry)
         scheduleDebouncedAutosave()
     }
@@ -666,13 +677,17 @@ public final class AppState {
 
     public func saveSelectedEntryNow() {
         autosaveTask?.cancel()
-        guard let entry = selectedEntry else { return }
+        autosaveTask = nil
+        guard isSelectedEntryDirty, let entry = selectedEntry else { return }
         saveEntry(entry)
     }
 
     private func saveEntry(_ entry: JournalEntry) {
         guard let journal = journals.first(where: { $0.id == entry.journalID }) else { return }
         if let saved = try? vaultManager.saveEntry(entry, journal: journal) {
+            if saved.id == selectedEntryID {
+                isSelectedEntryDirty = false
+            }
             replaceEntryInMemory(saved)
             indexStore?.upsert(saved)
             if let mtime = vaultManager.fileModificationDate(for: saved.relativePath) {

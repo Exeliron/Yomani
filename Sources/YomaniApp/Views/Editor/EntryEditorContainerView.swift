@@ -59,6 +59,7 @@ public struct EntryEditorContainerView: View {
 
                     // Native AppKit Mixed RTL/LTR Markdown Editor
                     MarkdownTextView(
+                        entryID: entry.id,
                         text: Binding(
                             get: { appState.selectedEntry?.body ?? "" },
                             set: { appState.updateSelectedEntryBody($0) }
@@ -242,27 +243,7 @@ public struct EntryEditorContainerView: View {
 
             // Sprint Flow Live Timer Pill or Quick Launcher
             if appState.isSprintFlowActive {
-                let mins = appState.sprintRemainingSeconds / 60
-                let secs = appState.sprintRemainingSeconds % 60
-                let added = max(0, entry.wordCount - appState.sprintStartWordCount)
-                HStack(spacing: 8) {
-                    Image(systemName: "flame.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(palette.accent)
-                    Text(String(format: "%d:%02d (+%dw)", mins, secs, added))
-                        .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(palette.primaryText)
-                    Button("Stop") {
-                        appState.finishSprintFlow(completedNaturally: false)
-                    }
-                    .font(.system(size: 11, weight: .semibold))
-                    .buttonStyle(.plain)
-                    .foregroundStyle(palette.accent)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 3)
-                .background(palette.accent.opacity(0.14))
-                .clipShape(Capsule())
+                SprintFlowStatusPill(appState: appState, entryWordCount: entry.wordCount, palette: palette)
             } else {
                 Menu {
                     Button("5-Minute Flow Sprint") { appState.startSprintFlow(minutes: 5) }
@@ -430,5 +411,35 @@ public struct EntryEditorContainerView: View {
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+private struct SprintFlowStatusPill: View {
+    @Bindable var appState: AppState
+    let entryWordCount: Int
+    let palette: YomaniPalette
+
+    var body: some View {
+        let mins = appState.sprintRemainingSeconds / 60
+        let secs = appState.sprintRemainingSeconds % 60
+        let added = max(0, entryWordCount - appState.sprintStartWordCount)
+        HStack(spacing: 8) {
+            Image(systemName: "flame.fill")
+                .font(.system(size: 11))
+                .foregroundStyle(palette.accent)
+            Text(String(format: "%d:%02d (+%dw)", mins, secs, added))
+                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+                .foregroundStyle(palette.primaryText)
+            Button("Stop") {
+                appState.finishSprintFlow(completedNaturally: false)
+            }
+            .font(.system(size: 11, weight: .semibold))
+            .buttonStyle(.plain)
+            .foregroundStyle(palette.accent)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 3)
+        .background(palette.accent.opacity(0.14))
+        .clipShape(Capsule())
     }
 }

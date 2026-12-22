@@ -10,7 +10,10 @@ public enum StreakAndInsightsEngine {
         today: LocalDay = LocalDay.logicalToday()
     ) -> InsightsSnapshot {
         let primaryEntries = allEntries.filter { $0.journalID == primaryJournalID }
-        let byDay = Dictionary(uniqueKeysWithValues: primaryEntries.map { ($0.day, $0) })
+        let byDay = Dictionary(
+            primaryEntries.map { ($0.day, $0) },
+            uniquingKeysWith: { first, second in first.updatedAt >= second.updatedAt ? first : second }
+        )
 
         let writtenDays = Set(primaryEntries.filter { $0.wordCount > 0 }.map(\.day))
         let goalDays = Set(primaryEntries.filter { $0.wordGoalMet }.map(\.day))

@@ -5,14 +5,20 @@ import YomaniCore
 public struct SettingsView: View {
     @Bindable var appState: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var systemScheme
 
     @State private var apiKeyDraft: String = ""
     @State private var keySavedMessage: String?
     @State private var githubTokenDraft: String = ""
     @State private var githubTokenMsg: String?
+    @State private var showGoogleCalendarSheet: Bool = false
 
     public init(appState: AppState) {
         self.appState = appState
+    }
+
+    private var palette: YomaniPalette {
+        YomaniPalette.forMode(appState.settings.themeMode, systemScheme: systemScheme)
     }
 
     private func closeSettingsWindow() {
@@ -52,6 +58,9 @@ public struct SettingsView: View {
         .onKeyPress(.escape) {
             closeSettingsWindow()
             return .handled
+        }
+        .sheet(isPresented: $showGoogleCalendarSheet) {
+            GoogleCalendarSheet(appState: appState, palette: palette)
         }
         .onChange(of: appState.settings) { _, _ in
             appState.persistSettings()
@@ -110,7 +119,7 @@ public struct SettingsView: View {
                         .foregroundStyle(.secondary)
                     Spacer()
                     Button("Manage Google Calendars…") {
-                        appState.isGoogleCalendarSheetPresented = true
+                        showGoogleCalendarSheet = true
                     }
                 }
                 Toggle("Show Daily Photos in Context Drawer", isOn: $appState.settings.showPhotosContext)

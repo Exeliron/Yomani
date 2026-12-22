@@ -72,6 +72,7 @@ public struct CommandPaletteView: View {
             list.append(PaletteCommand(title: "Switch to \(journal.name)", subtitle: "Journal", icon: journal.iconName) {
                 appState.selectedJournalFilterID = journal.id
                 appState.selectedDestination = .timeline
+                appState.runSearch()
             })
         }
 
@@ -150,5 +151,9 @@ public struct CommandPaletteView: View {
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(palette.border, lineWidth: 1))
         .shadow(color: .black.opacity(0.24), radius: 22, y: 10)
         .onAppear { isFocused = true }
+        .onKeyPress(.escape) {
+            appState.isCommandPalettePresented = false
+            return .handled
+        }
     }
 }

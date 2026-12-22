@@ -203,7 +203,7 @@ public final class PromptAndTemplateEngine: @unchecked Sendable {
         let musicStr = context.music.map { "\($0.title) — \($0.artist)" } ?? "—"
         let eventsStr = context.calendarEvents.isEmpty
             ? "- (No calendar events)"
-            : context.calendarEvents.map { "- \($0)" }.joined(separator: "\n")
+            : context.calendarEvents.map { $0.hasPrefix("- ") ? $0 : "- \($0)" }.joined(separator: "\n")
 
         var rendered = template.body
         let replacements: [String: String] = [

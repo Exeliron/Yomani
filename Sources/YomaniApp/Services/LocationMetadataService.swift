@@ -25,6 +25,10 @@ public final class LocationMetadataService: NSObject, CLLocationManagerDelegate 
         }
 
         let location: CLLocation? = await withCheckedContinuation { cont in
+            if let existing = self.continuation {
+                self.continuation = nil
+                existing.resume(returning: nil)
+            }
             self.continuation = cont
             self.manager.requestLocation()
             Task { @MainActor in

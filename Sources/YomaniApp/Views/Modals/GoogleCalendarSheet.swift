@@ -5,6 +5,7 @@ import YomaniCore
 public struct GoogleCalendarSheet: View {
     @Bindable var appState: AppState
     let palette: YomaniPalette
+    @Environment(\.dismiss) private var dismiss
 
     @State private var nameInput: String = "Google Calendar"
     @State private var urlInput: String = ""
@@ -29,6 +30,7 @@ public struct GoogleCalendarSheet: View {
                 Spacer()
                 Button("Done") {
                     appState.isGoogleCalendarSheetPresented = false
+                    dismiss()
                 }
             }
             .padding(18)

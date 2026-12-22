@@ -327,6 +327,10 @@ public enum AppUpdaterService {
     }
 
     private static func shellEscape(_ value: String) -> String {
-        value.replacingOccurrences(of: "\"", with: "\\\"")
+        value
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+            .replacingOccurrences(of: "$", with: "\\$")
+            .replacingOccurrences(of: "`", with: "\\`")
     }
 }
