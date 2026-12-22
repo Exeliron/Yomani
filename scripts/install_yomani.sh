@@ -14,18 +14,25 @@ fi
 echo "→ Generating Yomani.xcodeproj..."
 xcodegen generate
 
-echo "→ Compiling Yomani.app (Release)..."
+APP_BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
+APP_VERSION="1.0.${APP_BUILD}"
+echo "→ Compiling Yomani.app v${APP_VERSION} (build ${APP_BUILD}, Release)..."
 xcodebuild \
   -project Yomani.xcodeproj \
   -scheme Yomani \
   -configuration Release \
   -derivedDataPath build \
+  MARKETING_VERSION="$APP_VERSION" \
+  CURRENT_PROJECT_VERSION="$APP_BUILD" \
   CODE_SIGNING_ALLOWED=NO \
   CODE_SIGNING_REQUIRED=NO \
   build
 
 APP_SRC="build/Build/Products/Release/Yomani.app"
 APP_DEST="/Applications/Yomani.app"
+
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" "$APP_SRC/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $APP_BUILD" "$APP_SRC/Contents/Info.plist"
 
 echo "→ Signing Yomani.app (ad-hoc)..."
 if [ -d "$APP_SRC/Contents/Frameworks" ]; then

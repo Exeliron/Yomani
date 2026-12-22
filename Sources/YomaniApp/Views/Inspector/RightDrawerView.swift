@@ -11,11 +11,18 @@ public struct RightDrawerView: View {
     @State private var placeQuery: String = ""
     @State private var placeResults: [EntryLocation] = []
     @State private var isSearchingPlaces: Bool = false
+    @State private var sidePrompts: [DiaryPrompt] = []
+    @State private var sidePromptsLighterOnly: Bool = false
 
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 if let entry = appState.selectedEntry {
+                    // 0. Always-Handy Side Prompts (click any to append right into your entry)
+                    sidePromptsSection(for: entry)
+
+                    Divider().overlay(palette.border)
+
                     // 1. Primary-Journal Habits Checklist
                     habitsSection(for: entry.day)
 
@@ -39,6 +46,108 @@ public struct RightDrawerView: View {
             .padding(14)
         }
         .background(palette.sidebarBackground)
+        .onAppear {
+            if sidePrompts.isEmpty {
+                refreshSidePrompts()
+            }
+        }
+    }
+
+    private func refreshSidePrompts() {
+        let moodScore = appState.selectedEntry?.mood?.score
+        var picks: [DiaryPrompt] = []
+        var usedIDs: Set<String> = []
+        for _ in 0..<3 {
+            let pick = appState.promptEngine.randomPrompt(
+                effort: sidePromptsLighterOnly ? .low : nil,
+                moodScore: moodScore,
+                state: appState.promptState,
+                excludingID: usedIDs.first
+            )
+            if !usedIDs.contains(pick.id) {
+                picks.append(pick)
+                usedIDs.insert(pick.id)
+            }
+        }
+        sidePrompts = picks
+    }
+
+    private func sidePromptsSection(for entry: JournalEntry) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Text("PROMPTS")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .tracking(0.8)
+                    .foregroundStyle(palette.mutedText)
+                Spacer()
+                Button {
+                    sidePromptsLighterOnly.toggle()
+                    refreshSidePrompts()
+                } label: {
+                    Label("Lighter", systemImage: "feather")
+                        .font(.system(size: 10.5, weight: sidePromptsLighterOnly ? .semibold : .medium))
+                        .foregroundStyle(sidePromptsLighterOnly ? palette.accent : palette.secondaryText)
+                }
+                .buttonStyle(.plain)
+                .help("Show only low-energy lists and sentence stems")
+
+                Button {
+                    refreshSidePrompts()
+                } label: {
+                    Image(systemName: "shuffle")
+                        .font(.system(size: 11))
+                        .foregroundStyle(palette.secondaryText)
+                }
+                .buttonStyle(.plain)
+                .help("Shuffle side prompts")
+            }
+
+            ForEach(sidePrompts) { prompt in
+                Button {
+                    appState.insertPrompt(prompt)
+                    // Replace only the clicked prompt with a fresh one
+                    let replacement = appState.promptEngine.randomPrompt(
+                        effort: sidePromptsLighterOnly ? .low : nil,
+                        moodScore: entry.mood?.score,
+                        state: appState.promptState,
+                        excludingID: prompt.id
+                    )
+                    if let idx = sidePrompts.firstIndex(where: { $0.id == prompt.id }),
+                       !sidePrompts.contains(where: { $0.id == replacement.id }) {
+                        sidePrompts[idx] = replacement
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 4) {
+                            Image(systemName: prompt.category.iconName)
+                                .font(.system(size: 9.5))
+                                .foregroundStyle(palette.warmGold)
+                            Text(prompt.category.rawValue.uppercased())
+                                .font(.system(size: 9, weight: .semibold))
+                                .tracking(0.5)
+                                .foregroundStyle(palette.mutedText)
+                            Spacer()
+                            Image(systemName: "plus.circle")
+                                .font(.system(size: 11))
+                                .foregroundStyle(palette.accent)
+                        }
+                        Text(prompt.text)
+                            .font(.system(size: 12, design: .serif))
+                            .foregroundStyle(palette.primaryText)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(9)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(palette.surfaceBackground)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(palette.border, lineWidth: 1))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Click to insert into your entry")
+            }
+        }
     }
 
     private func habitsSection(for day: LocalDay) -> some View {

@@ -79,6 +79,10 @@ public final class PromptAndTemplateEngine: @unchecked Sendable {
         (state.customPrompts + builtInPrompts).filter { !state.hiddenIDs.contains($0.id) }
     }
 
+    public func allHiddenPrompts(state: PromptUserState) -> [DiaryPrompt] {
+        (state.customPrompts + builtInPrompts).filter { state.hiddenIDs.contains($0.id) }
+    }
+
     /// Context-aware Prompt of the Day: matches time of day, weekend review window, and optional mood/effort,
     /// while remaining deterministic within the same day & window so reopening Yomani feels calm and steady.
     public func promptOfTheDay(

@@ -10,17 +10,24 @@ public struct PromptBankView: View {
     @State private var selectedEffort: PromptEffort? = nil
     @State private var selectedFormat: PromptFormat? = nil
     @State private var favoritesOnly: Bool = false
+    @State private var showHiddenOnly: Bool = false
     @State private var isAddingCustom: Bool = false
     @State private var customPromptText: String = ""
     @State private var customCategory: PromptCategory = .blindSpots
 
+    private var hiddenCount: Int {
+        appState.promptEngine.allHiddenPrompts(state: appState.promptState).count
+    }
+
     private var visiblePrompts: [DiaryPrompt] {
-        let all = appState.promptEngine.allVisiblePrompts(state: appState.promptState)
+        let all = showHiddenOnly
+            ? appState.promptEngine.allHiddenPrompts(state: appState.promptState)
+            : appState.promptEngine.allVisiblePrompts(state: appState.promptState)
         return all.filter { prompt in
             if let cat = selectedCategory, prompt.category != cat { return false }
             if let eff = selectedEffort, prompt.effort != eff { return false }
             if let fmt = selectedFormat, prompt.format != fmt { return false }
-            if favoritesOnly && !appState.promptState.favoriteIDs.contains(prompt.id) { return false }
+            if !showHiddenOnly && favoritesOnly && !appState.promptState.favoriteIDs.contains(prompt.id) { return false }
             let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if !q.isEmpty
                 && !prompt.text.lowercased().contains(q)
@@ -46,6 +53,13 @@ public struct PromptBankView: View {
                             .foregroundStyle(palette.secondaryText)
                     }
                     Spacer()
+                    if showHiddenOnly && hiddenCount > 0 {
+                        Button("Restore All Hidden") {
+                            appState.unhideAllPrompts()
+                            showHiddenOnly = false
+                        }
+                        .buttonStyle(.bordered)
+                    }
                     Button {
                         let pick = appState.promptEngine.randomPrompt(
                             in: selectedCategory,
@@ -95,7 +109,7 @@ public struct PromptBankView: View {
                 HStack(spacing: 10) {
                     TextField("Search prompts…", text: $searchText)
                         .textFieldStyle(.roundedBorder)
-                        .frame(maxWidth: 280)
+                        .frame(maxWidth: 260)
 
                     // Effort quick filter
                     HStack(spacing: 5) {
@@ -127,6 +141,16 @@ public struct PromptBankView: View {
 
                     Toggle("Favorites", isOn: $favoritesOnly)
                         .toggleStyle(.checkbox)
+
+                    if hiddenCount > 0 || showHiddenOnly {
+                        categoryChip(
+                            title: "Hidden (\(hiddenCount))",
+                            icon: "eye.slash",
+                            active: showHiddenOnly
+                        ) {
+                            showHiddenOnly.toggle()
+                        }
+                    }
 
                     Spacer()
                     Text("Showing \(visiblePrompts.count)")
@@ -232,22 +256,36 @@ public struct PromptBankView: View {
                 .buttonStyle(.plain)
                 .help("Favorite prompt")
 
-                Button {
-                    appState.hidePrompt(prompt.id)
-                } label: {
-                    Image(systemName: "eye.slash")
-                        .foregroundStyle(palette.mutedText)
-                }
-                .buttonStyle(.plain)
-                .help("Hide prompt")
+                if showHiddenOnly {
+                    Button {
+                        appState.unhidePrompt(prompt.id)
+                        if hiddenCount == 0 {
+                            showHiddenOnly = false
+                        }
+                    } label: {
+                        Label("Restore", systemImage: "eye")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .tint(palette.accent)
+                } else {
+                    Button {
+                        appState.hidePrompt(prompt.id)
+                    } label: {
+                        Image(systemName: "eye.slash")
+                            .foregroundStyle(palette.mutedText)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Hide prompt")
 
-                Button("Write on This") {
-                    appState.insertPrompt(prompt)
-                    appState.selectedDestination = .timeline
+                    Button("Write on This") {
+                        appState.insertPrompt(prompt)
+                        appState.selectedDestination = .timeline
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .tint(palette.accent)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .tint(palette.accent)
             }
         }
         .padding(14)

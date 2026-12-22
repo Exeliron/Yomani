@@ -826,6 +826,16 @@ public final class AppState {
         }
     }
 
+    public func unhidePrompt(_ promptID: String) {
+        promptState.hiddenIDs.remove(promptID)
+        try? vaultManager.savePromptState(promptState)
+    }
+
+    public func unhideAllPrompts() {
+        promptState.hiddenIDs.removeAll()
+        try? vaultManager.savePromptState(promptState)
+    }
+
     public func addCustomPrompt(category: PromptCategory, text: String) {
         let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleaned.isEmpty else { return }
