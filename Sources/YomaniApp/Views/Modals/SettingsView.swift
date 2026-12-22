@@ -4,6 +4,7 @@ import YomaniCore
 
 public struct SettingsView: View {
     @Bindable var appState: AppState
+    @Environment(\.dismiss) private var dismiss
 
     @State private var apiKeyDraft: String = ""
     @State private var keySavedMessage: String?
@@ -12,6 +13,14 @@ public struct SettingsView: View {
 
     public init(appState: AppState) {
         self.appState = appState
+    }
+
+    private func closeSettingsWindow() {
+        if let window = NSApp.keyWindow, window.title.localizedCaseInsensitiveContains("settings") || window.identifier?.rawValue.contains("Settings") == true {
+            window.close()
+        } else {
+            dismiss()
+        }
     }
 
     public var body: some View {
@@ -32,6 +41,18 @@ public struct SettingsView: View {
                 .tabItem { Label("Updates", systemImage: "arrow.down.circle") }
         }
         .padding(16)
+        .background {
+            Button("") {
+                closeSettingsWindow()
+            }
+            .keyboardShortcut(.cancelAction)
+            .opacity(0)
+            .allowsHitTesting(false)
+        }
+        .onKeyPress(.escape) {
+            closeSettingsWindow()
+            return .handled
+        }
         .onChange(of: appState.settings) { _, _ in
             appState.persistSettings()
         }

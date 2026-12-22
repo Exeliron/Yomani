@@ -125,8 +125,10 @@ public struct SidebarView: View {
                                     }
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                                     .background(appState.searchFilter.tag == tag ? palette.accent.opacity(0.12) : .clear)
                                     .clipShape(RoundedRectangle(cornerRadius: 6))
+                                    .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -184,8 +186,10 @@ public struct SidebarView: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(selected ? palette.accent.opacity(0.13) : .clear)
             .clipShape(RoundedRectangle(cornerRadius: 7))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -218,8 +222,10 @@ public struct SidebarView: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(selected ? palette.surfaceBackground : .clear)
             .clipShape(RoundedRectangle(cornerRadius: 7))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
