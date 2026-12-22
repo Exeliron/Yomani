@@ -5,10 +5,10 @@ import YomaniCore
 /// Manages native macOS habit reminders (with Mark Done & Snooze actions) and the Smart Evening Nudge.
 @MainActor
 public final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
-    public static let habitCategoryID = "YOMANI_HABIT_REMINDER"
-    public static let markDoneActionID = "YOMANI_MARK_DONE"
-    public static let snoozeActionID = "YOMANI_SNOOZE_30"
-    public static let eveningNudgeID = "com.yomani.smartEveningNudge"
+    nonisolated public static let habitCategoryID = "YOMANI_HABIT_REMINDER"
+    nonisolated public static let markDoneActionID = "YOMANI_MARK_DONE"
+    nonisolated public static let snoozeActionID = "YOMANI_SNOOZE_30"
+    nonisolated public static let eveningNudgeID = "com.yomani.smartEveningNudge"
 
     public var onMarkHabitDoneFromNotification: ((String) -> Void)?
     public var onOpenTodayFromNotification: (() -> Void)?
