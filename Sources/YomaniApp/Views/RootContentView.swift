@@ -75,6 +75,11 @@ public struct RootContentView: View {
         .animation(.easeInOut(duration: 0.2), value: appState.isFocusMode)
         .animation(.easeInOut(duration: 0.2), value: appState.isCommandPalettePresented)
         .animation(.easeInOut(duration: 0.2), value: appState.toastMessage)
+        .onChange(of: appState.lockManager.isLocked) { _, isLocked in
+            if !isLocked {
+                appState.checkForDayRollover()
+            }
+        }
     }
 
     @ViewBuilder

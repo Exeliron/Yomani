@@ -34,6 +34,12 @@ public struct ExternalConflictState: Identifiable, Sendable {
     public let diskEntry: JournalEntry
 }
 
+public struct NewDayTransitionState: Identifiable, Equatable, Sendable {
+    public let id = UUID()
+    public let fromDay: LocalDay
+    public let toDay: LocalDay
+}
+
 /// Central @Observable application state coordinating VaultManager, SQLite FTS5 index,
 /// editor autosave, 750-word milestones, Sprint Flow timer, Habits, Saturday Review, and BYO AI.
 @MainActor
@@ -67,6 +73,11 @@ public final class AppState {
     public var focusedMapLocationEntryID: String? = nil
     public var searchFilter: SearchFilter = SearchFilter()
     public var searchHits: [SearchHit] = []
+
+    // MARK: - Day Rollover & Fresh Sheet State
+    public private(set) var currentLogicalDay: LocalDay = LocalDay.logicalToday()
+    public var newDayTransition: NewDayTransitionState? = nil
+    public var pendingNewDayBannerDay: LocalDay? = nil
 
     // MARK: - UI Chrome & Modes
     public var isFocusMode: Bool = false
@@ -110,16 +121,21 @@ public final class AppState {
     public var sprintCompletedSummary: String? = nil
     private var sprintTimer: Timer?
 
-    // MARK: - Autosave & Active Writing Timer
+    // MARK: - Autosave, Day Rollover & Active Writing Timer
     private var autosaveTask: Task<Void, Never>?
     private var isSelectedEntryDirty: Bool = false
     private var writingSecondsTimer: Timer?
     private var lastSavedDiskMTime: [String: Date] = [:]
     private var hasPlayedGoalChimeToday: Bool = false
+    private var lastEditActivityAt: Date = .distantPast
+    private var dayBoundaryTimer: Timer?
+    private var dayRolloverObservers: [NSObjectProtocol] = []
 
     public init() {
         self.activeDailyPrompt = promptEngine.promptOfTheDay(for: LocalDay.logicalToday(), state: PromptUserState())
         loadSettings()
+        self.currentLogicalDay = LocalDay.logicalToday(cutoffHour: settings.endOfDayCutoffHour)
+        self.activeDailyPrompt = promptEngine.promptOfTheDay(for: currentLogicalDay, state: PromptUserState())
         self.indexStore = try? SQLiteIndexStore()
 
         notificationManager.onMarkHabitDoneFromNotification = { [weak self] habitID in
@@ -136,12 +152,14 @@ public final class AppState {
         if let savedURL = vaultManager.restoreSavedVault() {
             finishVaultBootstrap(url: savedURL)
         }
+
+        startDayRolloverMonitoring()
     }
 
     // MARK: - Computed Helpers
 
     public var logicalToday: LocalDay {
-        LocalDay.logicalToday(cutoffHour: settings.endOfDayCutoffHour)
+        currentLogicalDay
     }
 
     public var primaryJournal: JournalDefinition {
@@ -368,9 +386,139 @@ public final class AppState {
         saveSelectedEntryNow()
     }
 
+    // MARK: - Day Rollover & Fresh Sheet Transition
+
+    private func startDayRolloverMonitoring() {
+        let defaultCenter = NotificationCenter.default
+        let workspaceCenter = NSWorkspace.shared.notificationCenter
+
+        dayRolloverObservers.append(
+            defaultCenter.addObserver(
+                forName: NSApplication.didBecomeActiveNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    self?.checkForDayRollover()
+                }
+            }
+        )
+
+        dayRolloverObservers.append(
+            defaultCenter.addObserver(
+                forName: .NSCalendarDayChanged,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    self?.checkForDayRollover()
+                }
+            }
+        )
+
+        dayRolloverObservers.append(
+            workspaceCenter.addObserver(
+                forName: NSWorkspace.didWakeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    self?.checkForDayRollover()
+                }
+            }
+        )
+
+        scheduleNextDayBoundaryTimer()
+    }
+
+    private func scheduleNextDayBoundaryTimer() {
+        dayBoundaryTimer?.invalidate()
+        let nextBoundary = LocalDay.nextLogicalDayBoundary(cutoffHour: settings.endOfDayCutoffHour)
+        let interval = max(1.0, nextBoundary.timeIntervalSinceNow)
+        dayBoundaryTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                self?.checkForDayRollover()
+            }
+        }
+    }
+
+    /// Checks whether the logical journal day has advanced (respecting `endOfDayCutoffHour`).
+    /// If the app is currently hidden or locked, defers the rollover so the user actually sees
+    /// the Fresh Sheet + Calendar Flip transition when they return to Yomani.
+    public func checkForDayRollover() {
+        scheduleNextDayBoundaryTimer()
+
+        let computedToday = LocalDay.logicalToday(cutoffHour: settings.endOfDayCutoffHour)
+        guard computedToday != currentLogicalDay else { return }
+
+        guard hasVault else {
+            currentLogicalDay = computedToday
+            return
+        }
+
+        // Wait until Yomani is visible and unlocked so the page-turn transition happens in front of the user.
+        if !NSApplication.shared.isActive || lockManager.isLocked {
+            return
+        }
+
+        let previousDay = currentLogicalDay
+        currentLogicalDay = computedToday
+        hasPlayedGoalChimeToday = false
+
+        refreshActiveDailyPrompt()
+        refreshEveningNudge()
+
+        let wasOnPreviousDay = selectedEntry?.day == previousDay
+        let isActivelyTyping = Date().timeIntervalSince(lastEditActivityAt) < 45
+        let shouldAutoTurn =
+            selectedDestination == .timeline &&
+            !isSprintFlowActive &&
+            !isActivelyTyping &&
+            (wasOnPreviousDay || selectedEntry == nil)
+
+        if shouldAutoTurn {
+            transitionToNewDay(from: previousDay, to: computedToday)
+        } else if selectedEntry?.day != computedToday {
+            pendingNewDayBannerDay = computedToday
+        }
+    }
+
+    public func transitionToNewDay(from fromDay: LocalDay, to toDay: LocalDay) {
+        pendingNewDayBannerDay = nil
+        openOrCreateEntry(on: toDay, in: primaryJournal)
+        if selectedEntry?.wordCount == 0 {
+            isLandingStripFolded = false
+        }
+        newDayTransition = NewDayTransitionState(fromDay: fromDay, toDay: toDay)
+    }
+
+    public func acceptNewDayBanner() {
+        guard let targetDay = pendingNewDayBannerDay else { return }
+        let fromDay = selectedEntry?.day ?? targetDay.adding(days: -1)
+        transitionToNewDay(from: fromDay, to: targetDay)
+    }
+
+    public func dismissNewDayBanner() {
+        pendingNewDayBannerDay = nil
+    }
+
+    public func completeNewDayTransition() {
+        newDayTransition = nil
+        editorFocusRequestID += 1
+    }
+
     // MARK: - Entry Navigation & Creation
 
     public func openOrCreateTodayEntry(focusPrimary: Bool = false) {
+        let computedToday = LocalDay.logicalToday(cutoffHour: settings.endOfDayCutoffHour)
+        if computedToday != currentLogicalDay {
+            currentLogicalDay = computedToday
+            hasPlayedGoalChimeToday = false
+            refreshActiveDailyPrompt()
+            refreshEveningNudge()
+        }
+        pendingNewDayBannerDay = nil
+
         let targetJournal: JournalDefinition
         if focusPrimary {
             targetJournal = primaryJournal
@@ -447,6 +595,7 @@ public final class AppState {
         entry.wordCount = WordCountEngine.countWords(in: newBody)
         entry.wordGoalMet = entry.wordCount >= entry.wordGoal
         isSelectedEntryDirty = true
+        lastEditActivityAt = Date()
         replaceEntryInMemory(entry)
 
         if !newBody.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isLandingStripFolded {
@@ -472,6 +621,7 @@ public final class AppState {
         guard var entry = selectedEntry else { return }
         entry.title = newTitle
         isSelectedEntryDirty = true
+        lastEditActivityAt = Date()
         replaceEntryInMemory(entry)
         scheduleDebouncedAutosave()
     }
@@ -1078,6 +1228,7 @@ public final class AppState {
         }
         lockManager.configure(settings: settings)
         refreshEveningNudge()
+        checkForDayRollover()
     }
 
     private func loadSettings() {

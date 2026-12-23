@@ -254,4 +254,28 @@ final class YomaniCoreTests: XCTestCase {
         XCTAssertEqual(release.versionString, "1.0.8")
         XCTAssertEqual(release.assetAPIURL.absoluteString, "https://api.github.com/repos/Exeliron/Yomani/releases/assets/12345")
     }
+
+    func testNextLogicalDayBoundaryRespectsCutoffHour() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+
+        // 2026-12-22 22:00 UTC with 3 AM cutoff -> next boundary is 2026-12-23 03:00:01 UTC.
+        let evening = cal.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 22, minute: 0))!
+        let eveningBoundary = LocalDay.nextLogicalDayBoundary(after: evening, cutoffHour: 3, calendar: cal)
+        XCTAssertEqual(LocalDay.logicalToday(now: evening, cutoffHour: 3, calendar: cal), LocalDay(year: 2026, month: 12, day: 22))
+        XCTAssertEqual(LocalDay.logicalToday(now: eveningBoundary, cutoffHour: 3, calendar: cal), LocalDay(year: 2026, month: 12, day: 23))
+        XCTAssertEqual(cal.component(.hour, from: eveningBoundary), 3)
+
+        // 2026-12-23 01:30 UTC (still logical Dec 22) -> next boundary is still 2026-12-23 03:00:01 UTC.
+        let lateNight = cal.date(from: DateComponents(year: 2026, month: 12, day: 23, hour: 1, minute: 30))!
+        let lateNightBoundary = LocalDay.nextLogicalDayBoundary(after: lateNight, cutoffHour: 3, calendar: cal)
+        XCTAssertEqual(LocalDay.logicalToday(now: lateNight, cutoffHour: 3, calendar: cal), LocalDay(year: 2026, month: 12, day: 22))
+        XCTAssertEqual(LocalDay.logicalToday(now: lateNightBoundary, cutoffHour: 3, calendar: cal), LocalDay(year: 2026, month: 12, day: 23))
+
+        // 2026-12-23 09:00 UTC -> next boundary is 2026-12-24 03:00:01 UTC.
+        let morning = cal.date(from: DateComponents(year: 2026, month: 12, day: 23, hour: 9, minute: 0))!
+        let morningBoundary = LocalDay.nextLogicalDayBoundary(after: morning, cutoffHour: 3, calendar: cal)
+        XCTAssertEqual(LocalDay.logicalToday(now: morning, cutoffHour: 3, calendar: cal), LocalDay(year: 2026, month: 12, day: 23))
+        XCTAssertEqual(LocalDay.logicalToday(now: morningBoundary, cutoffHour: 3, calendar: cal), LocalDay(year: 2026, month: 12, day: 24))
+    }
 }

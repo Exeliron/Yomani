@@ -16,90 +16,106 @@ public struct EntryEditorContainerView: View {
     }
 
     public var body: some View {
-        VStack(spacing: 0) {
-            if let entry = appState.selectedEntry {
-                // External Cloud Sync Conflict Banner (Non-Destructive)
-                if let conflict = appState.externalConflict, conflict.entryID == entry.id {
-                    conflictBanner
-                }
-
-                // Guided Saturday Review Banner (on Saturdays in Primary Journal)
-                if appState.shouldShowSaturdayReviewBanner && !appState.isFocusMode {
-                    saturdayReviewBanner
-                }
-
-                // Top Editorial Toolbar
-                topBar(for: entry)
-                    .padding(.horizontal, 32)
-                    .padding(.top, 16)
-                    .padding(.bottom, 10)
-
-                // Centered Paper Column
-                VStack(alignment: .leading, spacing: 0) {
-                    if !appState.isFocusMode && !appState.isLandingStripFolded && entry.day == appState.logicalToday {
-                        TodayLandingStripView(appState: appState, entry: entry, palette: palette)
-                            .padding(.top, 6)
-                            .padding(.bottom, 18)
-                            .transition(.opacity.combined(with: .move(edge: .top)))
+        ZStack {
+            VStack(spacing: 0) {
+                if let entry = appState.selectedEntry {
+                    // External Cloud Sync Conflict Banner (Non-Destructive)
+                    if let conflict = appState.externalConflict, conflict.entryID == entry.id {
+                        conflictBanner
                     }
 
-                    // Editorial Title Field
-                    TextField(
-                        "Untitled entry…",
-                        text: Binding(
-                            get: { appState.selectedEntry?.title ?? "" },
-                            set: { appState.updateSelectedEntryTitle($0) }
-                        )
-                    )
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 28, weight: .semibold, design: .serif))
-                    .foregroundStyle(palette.primaryText)
-                    .padding(.top, appState.isLandingStripFolded || entry.day != appState.logicalToday ? 14 : 4)
-                    .padding(.bottom, 10)
+                    // New Day Ready Banner (when user was reading an older entry or actively typing at rollover)
+                    if let newDay = appState.pendingNewDayBannerDay, !appState.isFocusMode {
+                        newDayBanner(for: newDay)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
 
-                    // Native AppKit Mixed RTL/LTR Markdown Editor
-                    MarkdownTextView(
-                        entryID: entry.id,
-                        text: Binding(
-                            get: { appState.selectedEntry?.body ?? "" },
-                            set: { appState.updateSelectedEntryBody($0) }
-                        ),
-                        palette: palette,
-                        fontFamily: appState.settings.fontFamily,
-                        fontSize: appState.settings.fontSize,
-                        lineSpacing: appState.settings.lineSpacing,
-                        isSprintFlowActive: appState.isSprintFlowActive,
-                        typewriterScrolling: appState.settings.typewriterScrolling,
-                        placeholder: entry.day == appState.logicalToday
-                            ? "Just start — or press Tab to write on today’s prompt…"
-                            : "Start writing…",
-                        focusRequestID: appState.editorFocusRequestID,
-                        onAcceptPromptTab: entry.day == appState.logicalToday
-                            ? { appState.insertPrompt(appState.activeDailyPrompt) }
-                            : nil,
-                        onImportMediaFile: { url in
-                            appState.importMediaFile(from: url)
-                        },
-                        onPasteImageData: { data in
-                            guard let current = appState.selectedEntry else { return nil }
-                            return try? appState.vaultManager.importMediaData(data, fileExtension: "jpg", for: current.day)
+                    // Guided Saturday Review Banner (on Saturdays in Primary Journal)
+                    if appState.shouldShowSaturdayReviewBanner && !appState.isFocusMode {
+                        saturdayReviewBanner
+                    }
+
+                    // Top Editorial Toolbar
+                    topBar(for: entry)
+                        .padding(.horizontal, 32)
+                        .padding(.top, 16)
+                        .padding(.bottom, 10)
+
+                    // Centered Paper Column
+                    VStack(alignment: .leading, spacing: 0) {
+                        if !appState.isFocusMode && !appState.isLandingStripFolded && entry.day == appState.logicalToday {
+                            TodayLandingStripView(appState: appState, entry: entry, palette: palette)
+                                .padding(.top, 6)
+                                .padding(.bottom, 18)
+                                .transition(.opacity.combined(with: .move(edge: .top)))
                         }
-                    )
+
+                        // Editorial Title Field
+                        TextField(
+                            "Untitled entry…",
+                            text: Binding(
+                                get: { appState.selectedEntry?.title ?? "" },
+                                set: { appState.updateSelectedEntryTitle($0) }
+                            )
+                        )
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 28, weight: .semibold, design: .serif))
+                        .foregroundStyle(palette.primaryText)
+                        .padding(.top, appState.isLandingStripFolded || entry.day != appState.logicalToday ? 14 : 4)
+                        .padding(.bottom, 10)
+
+                        // Native AppKit Mixed RTL/LTR Markdown Editor
+                        MarkdownTextView(
+                            entryID: entry.id,
+                            text: Binding(
+                                get: { appState.selectedEntry?.body ?? "" },
+                                set: { appState.updateSelectedEntryBody($0) }
+                            ),
+                            palette: palette,
+                            fontFamily: appState.settings.fontFamily,
+                            fontSize: appState.settings.fontSize,
+                            lineSpacing: appState.settings.lineSpacing,
+                            isSprintFlowActive: appState.isSprintFlowActive,
+                            typewriterScrolling: appState.settings.typewriterScrolling,
+                            placeholder: entry.day == appState.logicalToday
+                                ? "Just start — or press Tab to write on today’s prompt…"
+                                : "Start writing…",
+                            focusRequestID: appState.editorFocusRequestID,
+                            onAcceptPromptTab: entry.day == appState.logicalToday
+                                ? { appState.insertPrompt(appState.activeDailyPrompt) }
+                                : nil,
+                            onImportMediaFile: { url in
+                                appState.importMediaFile(from: url)
+                            },
+                            onPasteImageData: { data in
+                                guard let current = appState.selectedEntry else { return nil }
+                                return try? appState.vaultManager.importMediaData(data, fileExtension: "jpg", for: current.day)
+                            }
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                    .frame(maxWidth: CGFloat(appState.settings.maxEditorWidth))
+                    .padding(.horizontal, 40)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                    Divider().overlay(palette.border.opacity(0.75))
+
+                    // Editorial Footer: Stepping-Stone 750w Progress, Sprint Flow, Moment Append, Tags & Opt-In AI
+                    footerBar(for: entry)
+                } else {
+                    emptyCanvas
                 }
-                .frame(maxWidth: CGFloat(appState.settings.maxEditorWidth))
-                .padding(.horizontal, 40)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .background(palette.canvasBackground)
 
-                Divider().overlay(palette.border.opacity(0.75))
-
-                // Editorial Footer: Stepping-Stone 750w Progress, Sprint Flow, Moment Append, Tags & Opt-In AI
-                footerBar(for: entry)
-            } else {
-                emptyCanvas
+            if let transition = appState.newDayTransition {
+                NewDayPageTurnOverlay(transition: transition, palette: palette) {
+                    appState.completeNewDayTransition()
+                }
+                .zIndex(10)
             }
         }
-        .background(palette.canvasBackground)
+        .animation(.easeInOut(duration: 0.22), value: appState.pendingNewDayBannerDay)
     }
 
     private func topBar(for entry: JournalEntry) -> some View {
@@ -111,6 +127,7 @@ public struct EntryEditorContainerView: View {
                     Text(formattedHeaderDate)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(palette.secondaryText)
+                        .contentTransition(.numericText())
                     if let journal = appState.selectedEntryJournal {
                         HStack(spacing: 5) {
                             Circle()
@@ -356,6 +373,38 @@ public struct EntryEditorContainerView: View {
                 }
             }
         }
+    }
+
+    private func newDayBanner(for day: LocalDay) -> some View {
+        let formatted = day.toDate().formatted(.dateTime.weekday(.wide).month(.wide).day())
+        return HStack(spacing: 10) {
+            Image(systemName: "calendar")
+                .foregroundStyle(palette.accent)
+            Text("It’s \(formatted) — a fresh page is ready.")
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(palette.primaryText)
+            Spacer()
+            Button("Turn to Today") {
+                appState.acceptNewDayBanner()
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .tint(palette.accent)
+
+            Button {
+                appState.dismissNewDayBanner()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(palette.mutedText)
+                    .padding(4)
+            }
+            .buttonStyle(.plain)
+            .help("Dismiss")
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 9)
+        .background(palette.accent.opacity(0.10))
     }
 
     private var saturdayReviewBanner: some View {

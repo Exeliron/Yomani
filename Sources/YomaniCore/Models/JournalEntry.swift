@@ -33,6 +33,28 @@ public struct LocalDay: Codable, Hashable, Comparable, Sendable, CustomStringCon
         return LocalDay(date: now, calendar: calendar)
     }
 
+    /// Computes the next wall-clock timestamp when `logicalToday(cutoffHour:)` advances to the following day.
+    public static func nextLogicalDayBoundary(
+        after now: Date = Date(),
+        cutoffHour: Int = 3,
+        calendar: Calendar = .current
+    ) -> Date {
+        let clampedCutoff = min(max(cutoffHour, 0), 23)
+        let today = logicalToday(now: now, cutoffHour: clampedCutoff, calendar: calendar)
+        let nextDay = today.adding(days: 1, calendar: calendar)
+        var comps = DateComponents()
+        comps.year = nextDay.year
+        comps.month = nextDay.month
+        comps.day = nextDay.day
+        comps.hour = clampedCutoff
+        comps.minute = 0
+        comps.second = 1
+        if let boundary = calendar.date(from: comps), boundary > now {
+            return boundary
+        }
+        return now.addingTimeInterval(60)
+    }
+
     public init?(isoString: String) {
         let trimmed = isoString.trimmingCharacters(in: .whitespacesAndNewlines)
         let parts = trimmed.split(separator: "-")
