@@ -33,6 +33,9 @@ public struct CommandPaletteView: View {
             PaletteCommand(title: "Open Guided Saturday Review", subtitle: "Sunday–Saturday weekly synthesis", icon: "sparkles.rectangle.stack") {
                 appState.isSaturdayReviewPresented = true
             },
+            PaletteCommand(title: "Browse Prompts (Index Card Spread)", subtitle: "Deal 3 stationery prompt cards on demand (⌥P)", icon: "rectangle.stack.fill") {
+                appState.isPromptBrowserPresented = true
+            },
             PaletteCommand(title: "Insert Random Prompt", subtitle: "Pull from curated high-signal offline prompts", icon: "lightbulb.fill") {
                 let p = appState.promptEngine.randomPrompt(state: appState.promptState)
                 appState.insertPrompt(p)

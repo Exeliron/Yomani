@@ -84,6 +84,7 @@ public final class AppState {
     public var isInspectorVisible: Bool = false
     public var isLandingStripFolded: Bool = false
     public var isCommandPalettePresented: Bool = false
+    public var isPromptBrowserPresented: Bool = false
     public var isSaturdayReviewPresented: Bool = false
     public var isHabitManagerPresented: Bool = false
     public var isAIReflectPresented: Bool = false

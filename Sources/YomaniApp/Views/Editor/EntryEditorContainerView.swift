@@ -43,13 +43,6 @@ public struct EntryEditorContainerView: View {
 
                     // Centered Paper Column
                     VStack(alignment: .leading, spacing: 0) {
-                        if !appState.isFocusMode && !appState.isLandingStripFolded && entry.day == appState.logicalToday {
-                            TodayLandingStripView(appState: appState, entry: entry, palette: palette)
-                                .padding(.top, 6)
-                                .padding(.bottom, 18)
-                                .transition(.opacity.combined(with: .move(edge: .top)))
-                        }
-
                         // Editorial Title Field
                         TextField(
                             "Untitled entry…",
@@ -61,7 +54,7 @@ public struct EntryEditorContainerView: View {
                         .textFieldStyle(.plain)
                         .font(.system(size: 28, weight: .semibold, design: .serif))
                         .foregroundStyle(palette.primaryText)
-                        .padding(.top, appState.isLandingStripFolded || entry.day != appState.logicalToday ? 14 : 4)
+                        .padding(.top, 14)
                         .padding(.bottom, 10)
 
                         // Native AppKit Mixed RTL/LTR Markdown Editor
@@ -78,12 +71,10 @@ public struct EntryEditorContainerView: View {
                             isSprintFlowActive: appState.isSprintFlowActive,
                             typewriterScrolling: appState.settings.typewriterScrolling,
                             placeholder: entry.day == appState.logicalToday
-                                ? "Just start — or press Tab to write on today’s prompt…"
+                                ? "Start writing… or press ⌥P for a prompt"
                                 : "Start writing…",
                             focusRequestID: appState.editorFocusRequestID,
-                            onAcceptPromptTab: entry.day == appState.logicalToday
-                                ? { appState.insertPrompt(appState.activeDailyPrompt) }
-                                : nil,
+                            onAcceptPromptTab: nil,
                             onImportMediaFile: { url in
                                 appState.importMediaFile(from: url)
                             },
@@ -175,20 +166,16 @@ public struct EntryEditorContainerView: View {
 
             Spacer()
 
-            // Quiet trigger to restore today's prompt when folded
-            if !appState.isFocusMode && appState.isLandingStripFolded && entry.day == appState.logicalToday {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        appState.isLandingStripFolded = false
-                    }
-                } label: {
-                    Image(systemName: "text.quote")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(palette.mutedText)
-                }
-                .buttonStyle(.plain)
-                .help("Show today's greeting & prompt")
+            // On-demand Index Card Spread prompt browser
+            Button {
+                appState.isPromptBrowserPresented = true
+            } label: {
+                Image(systemName: "lightbulb")
+                    .font(.system(size: 13))
+                    .foregroundStyle(appState.isPromptBrowserPresented ? palette.accent : palette.mutedText)
             }
+            .buttonStyle(.plain)
+            .help("Browse Prompts (⌥P)")
 
             // Quick Actions
             Button {
@@ -327,6 +314,17 @@ public struct EntryEditorContainerView: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
+
+            // On-Demand Prompt Spread Browser
+            Button {
+                appState.isPromptBrowserPresented = true
+            } label: {
+                Label("Prompts", systemImage: "lightbulb")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(palette.mutedText)
+            }
+            .buttonStyle(.plain)
+            .help("Open Index Card Prompt Spread (⌥P)")
 
             Spacer()
 

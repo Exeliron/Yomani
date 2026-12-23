@@ -29,6 +29,14 @@ public struct RootContentView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
 
+            if appState.isPromptBrowserPresented {
+                Color.black.opacity(0.28)
+                    .ignoresSafeArea()
+                    .onTapGesture { appState.isPromptBrowserPresented = false }
+                PromptSpreadOverlayView(appState: appState, palette: palette)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            }
+
             if let toast = appState.toastMessage {
                 VStack {
                     Spacer()
@@ -74,6 +82,7 @@ public struct RootContentView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: appState.isFocusMode)
         .animation(.easeInOut(duration: 0.2), value: appState.isCommandPalettePresented)
+        .animation(.easeInOut(duration: 0.2), value: appState.isPromptBrowserPresented)
         .animation(.easeInOut(duration: 0.2), value: appState.toastMessage)
         .onChange(of: appState.lockManager.isLocked) { _, isLocked in
             if !isLocked {

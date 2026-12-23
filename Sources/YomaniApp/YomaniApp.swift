@@ -53,6 +53,11 @@ struct YomaniApp: App {
                 }
                 .keyboardShortcut("k", modifiers: .command)
 
+                Button("Browse Prompts…") {
+                    appState.isPromptBrowserPresented.toggle()
+                }
+                .keyboardShortcut("p", modifiers: .option)
+
                 Button(appState.isFocusMode ? "Exit Focus Mode" : "Enter Focus Mode") {
                     withAnimation(.easeInOut(duration: 0.2)) {
                         appState.isFocusMode.toggle()
