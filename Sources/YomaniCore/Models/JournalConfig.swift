@@ -271,7 +271,13 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var fontSize: Double = 16.5
     public var lineSpacing: Double = 7.0
     public var maxEditorWidth: Double = 680.0
+    public var fullWidthEditor: Bool? = nil
     public var typewriterScrolling: Bool = false
+
+    public var useFullWidthEditor: Bool {
+        get { fullWidthEditor ?? false }
+        set { fullWidthEditor = newValue }
+    }
 
     /// 750-word daily goal settings (Primary Journal).
     public var dailyWordGoal: Int = 750

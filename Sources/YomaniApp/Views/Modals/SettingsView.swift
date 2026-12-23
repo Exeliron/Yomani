@@ -101,9 +101,11 @@ public struct SettingsView: View {
                 Slider(value: $appState.settings.fontSize, in: 13...22, step: 0.5) {
                     Text("Font Size (\(String(format: "%.1f", appState.settings.fontSize)) pt)")
                 }
-                Slider(value: $appState.settings.maxEditorWidth, in: 580...900, step: 20) {
+                Toggle("Full-Width Editor", isOn: $appState.settings.useFullWidthEditor)
+                Slider(value: $appState.settings.maxEditorWidth, in: 580...1200, step: 20) {
                     Text("Paper Width (\(Int(appState.settings.maxEditorWidth)) px)")
                 }
+                .disabled(appState.settings.useFullWidthEditor)
                 Toggle("Typewriter Scrolling (Keep Active Line Centered)", isOn: $appState.settings.typewriterScrolling)
             }
 

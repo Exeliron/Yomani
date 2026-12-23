@@ -94,9 +94,13 @@ public struct EntryEditorContainerView: View {
                         )
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                    .frame(maxWidth: CGFloat(appState.settings.maxEditorWidth))
-                    .padding(.horizontal, 40)
+                    .frame(maxWidth: effectiveEditorMaxWidth)
+                    .padding(.horizontal, appState.settings.useFullWidthEditor ? 48 : 40)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        appState.editorFocusRequestID += 1
+                    }
 
                     Divider().overlay(palette.border.opacity(0.75))
 
@@ -116,6 +120,14 @@ public struct EntryEditorContainerView: View {
             }
         }
         .animation(.easeInOut(duration: 0.22), value: appState.pendingNewDayBannerDay)
+    }
+
+    private var effectiveEditorMaxWidth: CGFloat {
+        if appState.settings.useFullWidthEditor {
+            return .infinity
+        }
+        let configured = CGFloat(appState.settings.maxEditorWidth)
+        return appState.isFocusMode ? max(configured, 880) : configured
     }
 
     private func topBar(for entry: JournalEntry) -> some View {
@@ -198,6 +210,21 @@ public struct EntryEditorContainerView: View {
             }
             .buttonStyle(.plain)
             .help("Pin entry to top of timeline")
+
+            if appState.isFocusMode {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        appState.settings.useFullWidthEditor.toggle()
+                        appState.persistSettings()
+                    }
+                } label: {
+                    Image(systemName: appState.settings.useFullWidthEditor ? "arrow.right.and.line.vertical.and.arrow.left" : "arrow.left.and.line.vertical.and.arrow.right")
+                        .font(.system(size: 13))
+                        .foregroundStyle(appState.settings.useFullWidthEditor ? palette.accent : palette.mutedText)
+                }
+                .buttonStyle(.plain)
+                .help(appState.settings.useFullWidthEditor ? "Switch to Centered Paper Width" : "Expand to Full-Width Paper")
+            }
 
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) {
