@@ -233,7 +233,7 @@ public struct PromptSpreadOverlayView: View {
             if dealtCards.isEmpty {
                 emptyFilterState
             } else {
-                HStack(alignment: .stretch, spacing: 16) {
+                HStack(alignment: .top, spacing: 16) {
                     ForEach(Array(dealtCards.enumerated()), id: \.element.id) { index, prompt in
                         PromptIndexCardView(
                             prompt: prompt,
