@@ -13,7 +13,7 @@ permissions:
 jobs:
   build-macos:
     name: macOS Build, XCTest & GitHub Release
-    runs-on: macos-15-intel
+    runs-on: macos-26
 
     steps:
       - name: Checkout repository
@@ -43,15 +43,13 @@ jobs:
       - name: Generate Yomani.xcodeproj
         run: xcodegen generate
 
-      - name: Build Yomani.app (Release, Universal arm64 + x86_64)
+      - name: Build Yomani.app (Release)
         run: |
           xcodebuild \
             -project Yomani.xcodeproj \
             -scheme Yomani \
             -configuration Release \
             -derivedDataPath build \
-            ARCHS="arm64 x86_64" \
-            ONLY_ACTIVE_ARCH=NO \
             MARKETING_VERSION="$APP_VERSION" \
             CURRENT_PROJECT_VERSION="$APP_BUILD" \
             CODE_SIGNING_ALLOWED=NO \
