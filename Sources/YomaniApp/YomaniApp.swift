@@ -41,6 +41,16 @@ struct YomaniApp: App {
                 }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
 
+                Button("Start Open Flow (Pause to End)") {
+                    appState.startOpenFlow()
+                }
+                .keyboardShortcut("s", modifiers: [.command, .option])
+
+                Button("Seal Today's Page") {
+                    appState.sealCurrentPage()
+                }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+
                 Button("Open Guided Saturday Review") {
                     appState.isSaturdayReviewPresented = true
                 }

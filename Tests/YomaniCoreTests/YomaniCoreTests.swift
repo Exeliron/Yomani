@@ -75,7 +75,7 @@ final class YomaniCoreTests: XCTestCase {
 
         let e1 = JournalEntry(day: LocalDay(year: 2026, month: 1, day: 1), journalID: "personal", wordCount: 55_000)
         let status = WordCountEngine.bookMilestoneStatus(entries: [e1], currentYear: 2026)
-        XCTAssertEqual(status.unlocked.map(\.id), ["short_story", "novella"])
+        XCTAssertEqual(status.unlocked.map(\.id), ["essay", "letter", "chapbook", "short_story", "novelette", "novella"])
         XCTAssertEqual(status.nextMilestone?.id, "full_novel")
     }
 
@@ -277,5 +277,203 @@ final class YomaniCoreTests: XCTestCase {
         let morningBoundary = LocalDay.nextLogicalDayBoundary(after: morning, cutoffHour: 3, calendar: cal)
         XCTAssertEqual(LocalDay.logicalToday(now: morning, cutoffHour: 3, calendar: cal), LocalDay(year: 2026, month: 12, day: 23))
         XCTAssertEqual(LocalDay.logicalToday(now: morningBoundary, cutoffHour: 3, calendar: cal), LocalDay(year: 2026, month: 12, day: 24))
+    }
+
+    func testSealPageFrontmatterRoundTrip() {
+        let day = LocalDay(year: 2026, month: 12, day: 24)
+        let sealedDate = ISO8601DateFormatter().date(from: "2026-12-24T21:15:00Z")!
+        let note = "You kept circling back to stillness today.\nThe noise faded once you named what actually mattered."
+        let entry = JournalEntry(
+            day: day,
+            journalID: "personal",
+            title: "Winter Evening",
+            body: "A quiet evening reflection with enough words to seal.",
+            sealedAt: sealedDate,
+            mirrorNote: note,
+            relativePath: "Personal/2026/12/2026-12-24.md"
+        )
+
+        let serialized = FrontmatterCodec.serialize(entry)
+        XCTAssertTrue(serialized.contains("sealed_at:"))
+        XCTAssertTrue(serialized.contains("mirror_note:"))
+
+        let parsed = FrontmatterCodec.parse(
+            markdown: serialized,
+            fallbackDay: day,
+            fallbackJournalID: "personal",
+            relativePath: entry.relativePath
+        )
+        XCTAssertEqual(parsed.sealedAt, sealedDate)
+        XCTAssertEqual(parsed.mirrorNote, note)
+    }
+
+    func testLivingBookshelfBoundVolumesGroupingAndGoldBand() {
+        let entries: [JournalEntry] = [
+            JournalEntry(day: LocalDay(year: 2026, month: 10, day: 2), journalID: "personal", tags: ["focus", "coffee"], mood: MoodCheckIn(score: 4), wordCount: 800, wordGoalMet: true),
+            JournalEntry(day: LocalDay(year: 2026, month: 10, day: 5), journalID: "personal", tags: ["focus"], mood: MoodCheckIn(score: 5), wordCount: 10_200, wordGoalMet: true),
+            JournalEntry(day: LocalDay(year: 2026, month: 11, day: 3), journalID: "personal", tags: ["travel"], mood: MoodCheckIn(score: 2), wordCount: 400, wordGoalMet: false)
+        ]
+
+        let volumes = WordCountEngine.buildBoundVolumes(entries: entries)
+        XCTAssertEqual(volumes.count, 2)
+        XCTAssertEqual(volumes[0].id, "2026-10")
+        XCTAssertEqual(volumes[0].totalWords, 11_000)
+        XCTAssertEqual(volumes[0].entryCount, 2)
+        XCTAssertTrue(volumes[0].hasGoldBand)
+        XCTAssertEqual(volumes[0].topTags.first, "focus")
+        XCTAssertEqual(volumes[1].id, "2026-11")
+        XCTAssertFalse(volumes[1].hasGoldBand)
+    }
+
+    func testDailyWinsAndCraftMarksEvaluation() {
+        let day = LocalDay(year: 2026, month: 12, day: 24)
+        let entry = JournalEntry(
+            day: day,
+            journalID: "personal",
+            title: "Mixed Entry — רשימה",
+            body: """
+            ### 08:00
+            Morning thoughts in English.
+            ### 13:15
+            מחשבות בעברית באמצע היום.
+            ### 21:40
+            Evening wrap-up.
+            ![](../../../media/2026/12/photo.jpg)
+            """,
+            mood: MoodCheckIn(score: 2),
+            wordCount: 800,
+            wordGoal: 750,
+            wordGoalMet: true,
+            saturdayReviewCompleted: true,
+            sealedAt: Date()
+        )
+
+        let wins = CraftMarksEngine.dailyWins(for: entry)
+        XCTAssertEqual(Set(wins), Set([.fullPage, .honestCheckIn, .memoryAnchor, .weeklySynthesis]))
+
+        var flowStats = FlowStats()
+        flowStats.longestOpenFlowSeconds = 650 // > 10 min
+        flowStats.openFlow5MinCount = 5
+        flowStats.openFlow10MinCount = 1
+        flowStats.bestOpenFlowWords = 520
+        flowStats.totalSprintSessions = 5
+        flowStats.unfilteredSessionsCount = 1
+
+        let streaks = StreakSummary(
+            currentWritingStreak: 7,
+            longestWritingStreak: 7,
+            currentGoalStreak: 3,
+            longestGoalStreak: 3,
+            totalEntries: 1,
+            totalGoalDays: 1,
+            averageWordCount: 800
+        )
+        let volumes = WordCountEngine.buildBoundVolumes(entries: [entry])
+        let marks = CraftMarksEngine.evaluateAll(
+            allEntries: [entry],
+            primaryJournalID: "personal",
+            habits: [],
+            streaks: streaks,
+            boundVolumes: volumes,
+            flowStats: flowStats
+        )
+
+        XCTAssertEqual(marks.count, 26)
+        let unlockedIDs = Set(marks.filter(\.isUnlocked).map(\.id))
+        XCTAssertTrue(unlockedIDs.contains("first_page"))
+        XCTAssertTrue(unlockedIDs.contains("flow_5m"))
+        XCTAssertTrue(unlockedIDs.contains("flow_10m"))
+        XCTAssertFalse(unlockedIDs.contains("flow_20m"))
+        XCTAssertTrue(unlockedIDs.contains("flow_5m_x5"))
+        XCTAssertFalse(unlockedIDs.contains("flow_5m_x10"))
+        XCTAssertTrue(unlockedIDs.contains("flow_500w"))
+        XCTAssertTrue(unlockedIDs.contains("sprint_x5"))
+        XCTAssertTrue(unlockedIDs.contains("weathering_storm"))
+        XCTAssertTrue(unlockedIDs.contains("unfiltered"))
+        XCTAssertTrue(unlockedIDs.contains("wax_and_paper"))
+        XCTAssertTrue(unlockedIDs.contains("bilingual_weaver"))
+        XCTAssertTrue(unlockedIDs.contains("moment_keeper"))
+        XCTAssertTrue(unlockedIDs.contains("seven_day_cadence"))
+    }
+
+    func testMirrorInsightEnginePrioritizesOnThisDayEcho() {
+        let today = LocalDay(year: 2026, month: 12, day: 24)
+        let lastYear = LocalDay(year: 2025, month: 12, day: 24)
+        let taggedOlder = LocalDay(year: 2026, month: 11, day: 1)
+
+        let current = JournalEntry(
+            day: today,
+            journalID: "personal",
+            body: "Today felt clear and calm after a long week of building.",
+            tags: ["clarity"],
+            mood: MoodCheckIn(score: 4),
+            wordCount: 320
+        )
+        let echoPastYear = JournalEntry(
+            day: lastYear,
+            journalID: "personal",
+            title: "Last December",
+            body: "One year ago I wondered whether this path would feel right, and tonight the quiet rain answered.",
+            wordCount: 45
+        )
+        let echoTagged = JournalEntry(
+            day: taggedOlder,
+            journalID: "personal",
+            title: "November Note",
+            body: "Finding clarity in small routines made all the difference this week.",
+            tags: ["clarity"],
+            wordCount: 40
+        )
+
+        let milestones = WordCountEngine.bookMilestoneStatus(entries: [current, echoPastYear, echoTagged], currentYear: 2026)
+        let card = MirrorInsightEngine.buildMirrorCard(
+            for: current,
+            allEntries: [current, echoPastYear, echoTagged],
+            bookMilestones: milestones
+        )
+
+        XCTAssertEqual(card.vaultEcho?.entryID, echoPastYear.id)
+        XCTAssertEqual(card.vaultEcho?.reason, "On this day 1 year ago")
+        XCTAssertEqual(card.dailyWins, [.honestCheckIn])
+    }
+
+    func testAppSettingsDecodesLegacyJSONWithNewFlowDefaults() throws {
+        let legacyJSON = """
+        {
+          "themeMode": "warmLight",
+          "fontFamily": "editorialSerif",
+          "fontSize": 16.5,
+          "lineSpacing": 7.0,
+          "maxEditorWidth": 680.0,
+          "typewriterScrolling": false,
+          "dailyWordGoal": 750,
+          "endOfDayCutoffHour": 3,
+          "forgivingRestDaysPerWeek": 1,
+          "playMilestoneChime": true,
+          "eveningNudgeEnabled": true,
+          "eveningNudgeHour": 20,
+          "eveningNudgeMinute": 30,
+          "weeklyReviewWeekday": 7,
+          "autoCaptureLocation": true,
+          "autoCaptureWeather": true,
+          "useFahrenheit": false,
+          "autoCaptureMusic": false,
+          "showCalendarContext": true,
+          "showPhotosContext": true,
+          "googleCalendarFeeds": [],
+          "appLockEnabled": false,
+          "autoLockTimeout": 300,
+          "blurInAppSwitcher": true,
+          "customPropertyKeys": ["energy", "sleep_hours"],
+          "aiProvider": "claude",
+          "aiModelOverride": "",
+          "autoCheckForUpdates": true,
+          "updateRepoSlug": "Exeliron/Yomani"
+        }
+        """
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: Data(legacyJSON.utf8))
+        XCTAssertEqual(decoded.openFlowPauseSeconds, 15)
+        XCTAssertEqual(decoded.flowStats.totalOpenFlowSessions, 0)
+        XCTAssertEqual(decoded.flowStats.longestOpenFlowSeconds, 0)
     }
 }

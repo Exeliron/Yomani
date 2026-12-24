@@ -315,6 +315,20 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var aiProvider: AIProviderKind = .claude
     public var aiModelOverride: String = ""
 
+    /// Dual-Mode Flow Engine settings & local personal records (optional-backed for backwards-compatible JSON decoding).
+    public var openFlowPauseSecondsStorage: Int? = nil
+    public var flowStatsStorage: FlowStats? = nil
+
+    public var openFlowPauseSeconds: Int {
+        get { openFlowPauseSecondsStorage ?? 15 }
+        set { openFlowPauseSecondsStorage = newValue }
+    }
+
+    public var flowStats: FlowStats {
+        get { flowStatsStorage ?? FlowStats() }
+        set { flowStatsStorage = newValue }
+    }
+
     /// Built-in GitHub Releases Self-Updater settings.
     public var autoCheckForUpdates: Bool = true
     public var updateRepoSlug: String = "Exeliron/Yomani"

@@ -131,6 +131,57 @@ public enum BYOAIService {
         throw BYOAIError.invalidResponse
     }
 
+    /// Generates a short, perceptive 2–3 sentence editorial marginalia note for the Seal Page Mirror Card.
+    /// Anchors directly in what the user wrote, matches the entry's language (Hebrew/English/mixed),
+    /// and avoids therapy-speak or cheerleading.
+    public static func mirrorMarginalia(
+        entry: JournalEntry,
+        recentEntries: [JournalEntry] = [],
+        provider: AIProviderKind,
+        modelOverride: String = ""
+    ) async throws -> String {
+        let trimmed = entry.body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw BYOAIError.emptyContent }
+
+        let recentContext = recentEntries
+            .filter { $0.id != entry.id && $0.wordCount > 20 }
+            .sorted { $0.day > $1.day }
+            .prefix(4)
+            .map { "[\($0.day.isoString)] \($0.displayTitle): \(String($0.bodyPreview.prefix(220)))" }
+            .joined(separator: "\n")
+
+        let systemPrompt = """
+        You are an understated, perceptive literary editor writing a brief margin note at the end of a user's private journal page.
+        Read today's entry (and, if provided, brief snippets from recent days) and write 2 to 3 concise sentences:
+        - Name the underlying tension, quiet realization, or shift in perspective actually present in what they wrote—anchored in their concrete details.
+        - If a clear thread connects to recent days, weave it in naturally without forcing it.
+        - End with one quiet, resonant observation (not a generic question).
+        Strictly avoid therapy-speak, clichés, praise/cheerleading ("Great job journaling!"), or unsolicited advice.
+        Match the exact language of the entry (Hebrew if Hebrew, English if English, or natural mix if mixed).
+        Output ONLY the 2-3 sentence margin note, plain text, no heading or quotes.
+        """
+
+        var userPayload = "TODAY [\(entry.day.isoString)]"
+        if !entry.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            userPayload += " — \(entry.title)"
+        }
+        if let mood = entry.mood {
+            userPayload += " (Mood: \(mood.score)/5 \(mood.title))"
+        }
+        userPayload += "\n\n\(String(trimmed.prefix(10_000)))"
+        if !recentContext.isEmpty {
+            userPayload += "\n\nRECENT CONTEXT:\n\(recentContext)"
+        }
+
+        let response = try await sendPrompt(
+            system: systemPrompt,
+            user: userPayload,
+            provider: provider,
+            modelOverride: modelOverride
+        )
+        return response.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     // MARK: - Provider Dispatch
 
     private static func sendPrompt(

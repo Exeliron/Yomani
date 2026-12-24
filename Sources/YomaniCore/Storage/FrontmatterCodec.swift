@@ -106,6 +106,15 @@ public enum FrontmatterCodec {
             lines.append("saturday_review: true")
         }
 
+        if let sealedAt = entry.sealedAt {
+            lines.append("sealed_at: \(isoFormatter.string(from: sealedAt))")
+        }
+
+        if let mirrorNote = entry.mirrorNote?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !mirrorNote.isEmpty {
+            lines.append("mirror_note: \(yamlString(mirrorNote))")
+        }
+
         for key in entry.extraFrontmatter.keys.sorted() {
             if let val = entry.extraFrontmatter[key] {
                 lines.append("\(key): \(val)")
@@ -242,6 +251,11 @@ public enum FrontmatterCodec {
                 if let s = Int(value) { entry.writingSeconds = s }
             case "saturday_review":
                 entry.saturdayReviewCompleted = parseBool(value)
+            case "sealed_at":
+                if let d = isoFormatter.date(from: unquote(value)) { entry.sealedAt = d }
+            case "mirror_note":
+                let note = unquote(value)
+                entry.mirrorNote = note.isEmpty ? nil : note
             default:
                 entry.extraFrontmatter[key] = value
             }

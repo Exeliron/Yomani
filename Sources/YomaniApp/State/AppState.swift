@@ -114,13 +114,28 @@ public final class AppState {
         activeDailyPrompt.id.hasPrefix("tomorrow-opener-")
     }
 
-    // MARK: - Sprint Flow Mode (5-min / 10-min Timed Freewrite)
+    // MARK: - Dual-Mode Flow Engine (5-Min Sprint + Pause-Ended Open Flow)
     public var isSprintFlowActive: Bool = false
+    public var activeFlowMode: FlowMode = .sprint5Min
     public var sprintDurationSeconds: Int = 300
     public var sprintRemainingSeconds: Int = 300
+    public var flowElapsedSeconds: Int = 0
+    public var openFlowHasStartedTyping: Bool = false
+    public var openFlowSecondsSinceLastKeystroke: Int = 0
     public var sprintStartWordCount: Int = 0
     public var sprintCompletedSummary: String? = nil
+    public var lastFlowSessionBanner: String? = nil
+    private var flowTotalKeystrokes: Int = 0
+    private var flowBackspaceKeystrokes: Int = 0
     private var sprintTimer: Timer?
+
+    // MARK: - Seal Today's Page & Mirror Card
+    public var isSealPagePresented: Bool = false
+    public var activeMirrorCard: MirrorCardData? = nil
+    public var mirrorAIMarginalia: String? = nil
+    public var isLoadingMirrorAI: Bool = false
+    public var mirrorAIError: String? = nil
+    private var mirrorAITask: Task<Void, Never>?
 
     // MARK: - Autosave, Day Rollover & Active Writing Timer
     private var autosaveTask: Task<Void, Never>?
@@ -275,11 +290,16 @@ public final class AppState {
     }
 
     public var insightsSnapshot: InsightsSnapshot {
-        StreakAndInsightsEngine.buildSnapshot(
+        let promptCategoriesByID = Dictionary(
+            uniqueKeysWithValues: promptEngine.builtInPrompts.map { ($0.id, $0.category) }
+        )
+        return StreakAndInsightsEngine.buildSnapshot(
             allEntries: entries,
             primaryJournalID: primaryJournal.id,
             habits: habits,
             forgivingRestDaysPerWeek: settings.forgivingRestDaysPerWeek,
+            flowStats: settings.flowStats,
+            promptCategoriesByID: promptCategoriesByID,
             today: logicalToday
         )
     }
@@ -1031,52 +1051,281 @@ public final class AppState {
         appendTextToSelectedEntry(rendered)
     }
 
-    // MARK: - Sprint Flow Mode (5-Min / 10-Min Timed Freewrite)
+    // MARK: - Dual-Mode Flow Engine (5-Min Sprint & Pause-Ended Open Flow)
+
+    public var openFlowPauseRemainingSeconds: Int {
+        guard isSprintFlowActive, activeFlowMode == .openFlow, openFlowHasStartedTyping else {
+            return settings.openFlowPauseSeconds
+        }
+        return max(0, settings.openFlowPauseSeconds - openFlowSecondsSinceLastKeystroke)
+    }
 
     public func startSprintFlow(minutes: Int = 5) {
+        beginFlowSession(mode: .sprint5Min, durationSeconds: minutes * 60)
+    }
+
+    public func startOpenFlow() {
+        beginFlowSession(mode: .openFlow, durationSeconds: 0)
+    }
+
+    private func beginFlowSession(mode: FlowMode, durationSeconds: Int) {
         if selectedEntry == nil {
             openOrCreateTodayEntry()
         }
         sprintTimer?.invalidate()
-        sprintDurationSeconds = minutes * 60
-        sprintRemainingSeconds = minutes * 60
+        activeFlowMode = mode
+        sprintDurationSeconds = durationSeconds
+        sprintRemainingSeconds = durationSeconds
+        flowElapsedSeconds = 0
+        openFlowHasStartedTyping = false
+        openFlowSecondsSinceLastKeystroke = 0
+        flowTotalKeystrokes = 0
+        flowBackspaceKeystrokes = 0
         sprintStartWordCount = selectedEntry?.wordCount ?? 0
         sprintCompletedSummary = nil
+        lastFlowSessionBanner = nil
         isSprintFlowActive = true
         isFocusMode = true
         isLandingStripFolded = true
+        editorFocusRequestID += 1
 
         sprintTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self, self.isSprintFlowActive else { return }
-                if self.sprintRemainingSeconds > 1 {
-                    self.sprintRemainingSeconds -= 1
-                } else {
-                    self.finishSprintFlow(completedNaturally: true)
+                switch self.activeFlowMode {
+                case .sprint5Min:
+                    self.flowElapsedSeconds += 1
+                    if self.sprintRemainingSeconds > 1 {
+                        self.sprintRemainingSeconds -= 1
+                    } else {
+                        self.finishSprintFlow(completedNaturally: true)
+                    }
+                case .openFlow:
+                    if self.openFlowHasStartedTyping {
+                        self.flowElapsedSeconds += 1
+                        self.openFlowSecondsSinceLastKeystroke += 1
+                        if self.openFlowSecondsSinceLastKeystroke >= max(5, self.settings.openFlowPauseSeconds) {
+                            self.finishSprintFlow(completedNaturally: true)
+                        }
+                    }
                 }
             }
+        }
+    }
+
+    public func recordEditorKeystroke(isBackspace: Bool) {
+        guard isSprintFlowActive else { return }
+        flowTotalKeystrokes += 1
+        if isBackspace {
+            flowBackspaceKeystrokes += 1
+        }
+        if activeFlowMode == .openFlow {
+            openFlowHasStartedTyping = true
+            openFlowSecondsSinceLastKeystroke = 0
         }
     }
 
     public func finishSprintFlow(completedNaturally: Bool) {
         sprintTimer?.invalidate()
         sprintTimer = nil
-        let elapsed = max(1, sprintDurationSeconds - sprintRemainingSeconds)
-        let added = max(0, (selectedEntry?.wordCount ?? 0) - sprintStartWordCount)
-        isSprintFlowActive = false
 
-        if completedNaturally {
-            let mins = sprintDurationSeconds / 60
-            let summary = "+\(added) words in \(mins):00 Sprint Flow"
-            sprintCompletedSummary = summary
-            NSSound(named: "Purr")?.play()
-            showToast(summary)
-        } else if added > 0 {
+        let mode = activeFlowMode
+        let pauseTrim = (mode == .openFlow && completedNaturally) ? settings.openFlowPauseSeconds : 0
+        let rawElapsed = mode == .sprint5Min
+            ? max(1, sprintDurationSeconds - sprintRemainingSeconds)
+            : max(0, flowElapsedSeconds - pauseTrim)
+        let elapsed = max(1, rawElapsed)
+        let added = max(0, (selectedEntry?.wordCount ?? 0) - sprintStartWordCount)
+        let hadTyping = (mode == .sprint5Min) || openFlowHasStartedTyping
+
+        isSprintFlowActive = false
+        openFlowHasStartedTyping = false
+        openFlowSecondsSinceLastKeystroke = 0
+
+        // Capture unlocked Craft Marks before updating FlowStats
+        let beforeMarks = Set(insightsSnapshot.craftMarks.filter(\.isUnlocked).map(\.id))
+
+        var isNewBest = false
+        if hadTyping && added > 0 {
+            var stats = settings.flowStats
+            switch mode {
+            case .sprint5Min:
+                if completedNaturally || elapsed >= 240 {
+                    stats.totalSprintSessions += 1
+                }
+                if added > stats.bestSprint5MinWords {
+                    stats.bestSprint5MinWords = added
+                    isNewBest = true
+                }
+            case .openFlow:
+                stats.totalOpenFlowSessions += 1
+                if elapsed >= 300 {
+                    stats.openFlow5MinCount += 1
+                }
+                if elapsed >= 600 {
+                    stats.openFlow10MinCount += 1
+                }
+                if elapsed > stats.longestOpenFlowSeconds {
+                    stats.longestOpenFlowSeconds = elapsed
+                    isNewBest = true
+                }
+                if added > stats.bestOpenFlowWords {
+                    stats.bestOpenFlowWords = added
+                    isNewBest = true
+                }
+            }
+
+            if added >= 150 && flowTotalKeystrokes > 0 {
+                let backspaceRatio = Double(flowBackspaceKeystrokes) / Double(flowTotalKeystrokes)
+                if backspaceRatio < 0.10 {
+                    stats.unfilteredSessionsCount += 1
+                }
+            }
+
+            settings.flowStats = stats
+            persistSettings()
+        }
+
+        let newlyUnlocked = insightsSnapshot.craftMarks.filter { $0.isUnlocked && !beforeMarks.contains($0.id) }
+
+        if hadTyping && (completedNaturally || added > 0) {
             let mins = elapsed / 60
             let secs = elapsed % 60
-            showToast(String(format: "Sprint ended: +%d words in %d:%02d", added, mins, secs))
+            let modeLabel = mode == .openFlow ? "Open Flow" : "Sprint Flow"
+            var summary = String(format: "+%d words in %d:%02d %@", added, mins, secs, modeLabel)
+            if isNewBest && added >= 25 {
+                summary += " · Personal Best"
+            }
+            if let firstMark = newlyUnlocked.first {
+                summary += " · Unlocked \(firstMark.title)"
+            }
+            sprintCompletedSummary = summary
+            lastFlowSessionBanner = summary
+            if completedNaturally {
+                NSSound(named: "Purr")?.play()
+            }
+            showToast(summary)
         }
         saveSelectedEntryNow()
+    }
+
+    // MARK: - Seal Today's Page & Mirror Card
+
+    public var canAutoFetchMirrorAI: Bool {
+        guard let journal = selectedEntryJournal, journal.aiAllowed else { return false }
+        return KeychainStore.hasAPIKey(for: settings.aiProvider)
+    }
+
+    public func sealCurrentPage() {
+        guard var entry = selectedEntry else { return }
+        if isSprintFlowActive {
+            finishSprintFlow(completedNaturally: false)
+        }
+
+        let beforeMarks = Set(insightsSnapshot.craftMarks.filter(\.isUnlocked).map(\.id))
+        let wasAlreadySealed = entry.sealedAt != nil
+        if entry.sealedAt == nil {
+            entry.sealedAt = Date()
+            replaceEntryInMemory(entry)
+            saveEntry(entry)
+        }
+
+        let snap = insightsSnapshot
+        let newlyUnlocked = wasAlreadySealed
+            ? []
+            : snap.craftMarks.filter { $0.isUnlocked && !beforeMarks.contains($0.id) }
+
+        activeMirrorCard = MirrorInsightEngine.buildMirrorCard(
+            for: entry,
+            allEntries: entries,
+            bookMilestones: snap.bookMilestones,
+            newlyUnlockedMarks: newlyUnlocked
+        )
+        mirrorAIError = nil
+        lastFlowSessionBanner = nil
+        isSealPagePresented = true
+
+        // If a saved mirror note already exists, display it immediately; otherwise auto-fetch AI marginalia when allowed.
+        if let savedNote = entry.mirrorNote, !savedNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            mirrorAIMarginalia = savedNote
+            isLoadingMirrorAI = false
+        } else {
+            mirrorAIMarginalia = nil
+            if canAutoFetchMirrorAI && entry.wordCount >= 10 {
+                fetchMirrorAIMarginalia(for: entry)
+            }
+        }
+    }
+
+    public func fetchMirrorAIMarginalia(for entryOverride: JournalEntry? = nil) {
+        guard let entry = entryOverride ?? selectedEntry else { return }
+        guard canAutoFetchMirrorAI else { return }
+
+        mirrorAITask?.cancel()
+        isLoadingMirrorAI = true
+        mirrorAIError = nil
+
+        let recent = entries.filter { $0.journalID == entry.journalID && $0.id != entry.id }
+        let provider = settings.aiProvider
+        let modelOverride = settings.aiModelOverride
+
+        mirrorAITask = Task { [weak self] in
+            do {
+                let note = try await BYOAIService.mirrorMarginalia(
+                    entry: entry,
+                    recentEntries: recent,
+                    provider: provider,
+                    modelOverride: modelOverride
+                )
+                guard !Task.isCancelled else { return }
+                await MainActor.run {
+                    self?.mirrorAIMarginalia = note
+                    self?.isLoadingMirrorAI = false
+                }
+            } catch {
+                guard !Task.isCancelled else { return }
+                await MainActor.run {
+                    self?.mirrorAIError = error.localizedDescription
+                    self?.isLoadingMirrorAI = false
+                }
+            }
+        }
+    }
+
+    public func saveMirrorNoteToCurrentPage(_ note: String) {
+        let cleaned = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty, var entry = selectedEntry else { return }
+        entry.mirrorNote = cleaned
+        replaceEntryInMemory(entry)
+        saveEntry(entry)
+        showToast("Margin note saved to page metadata.")
+    }
+
+    public func closeSealPageOverlay() {
+        mirrorAITask?.cancel()
+        isSealPagePresented = false
+    }
+
+    public func recordOnThisDayVisit() {
+        let todayKey = logicalToday.isoString
+        if !settings.flowStats.revisitedOnThisDayDates.contains(todayKey) {
+            var stats = settings.flowStats
+            stats.revisitedOnThisDayDates.append(todayKey)
+            settings.flowStats = stats
+            persistSettings()
+        }
+    }
+
+    public func openVolumeInTimeline(_ volume: BoundVolume) {
+        searchFilter.startDay = volume.firstDay
+        searchFilter.endDay = volume.lastDay
+        selectedDestination = .timeline
+        if let firstEntry = entries
+            .filter({ $0.day >= volume.firstDay && $0.day <= volume.lastDay })
+            .sorted(by: { $0.day > $1.day })
+            .first {
+            selectEntry(firstEntry)
+        }
     }
 
     // MARK: - Guided Saturday Review

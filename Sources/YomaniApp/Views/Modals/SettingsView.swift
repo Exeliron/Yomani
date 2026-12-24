@@ -154,6 +154,18 @@ public struct SettingsView: View {
                 Toggle("Play Subtle Chime When Crossing 750 Words", isOn: $appState.settings.playMilestoneChime)
             }
 
+            Section("Flow State (Untimed Freewrite)") {
+                Picker("End Open Flow After Pause", selection: $appState.settings.openFlowPauseSeconds) {
+                    Text("10 seconds").tag(10)
+                    Text("15 seconds (Default)").tag(15)
+                    Text("30 seconds").tag(30)
+                    Text("60 seconds").tag(60)
+                }
+                Text("Open Flow has no time limit—keep writing to stay in flow; pausing past this limit gently finishes the session.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Smart Evening Nudge Notification") {
                 Toggle("Remind me in the evening if under 750 words", isOn: $appState.settings.eveningNudgeEnabled)
                 if appState.settings.eveningNudgeEnabled {

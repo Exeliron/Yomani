@@ -125,6 +125,7 @@ public struct MarkdownTextView: NSViewRepresentable {
     let placeholder: String?
     let focusRequestID: Int
     let onAcceptPromptTab: (() -> Void)?
+    let onKeystroke: ((Bool) -> Void)?
     let onImportMediaFile: (URL) -> String?
     let onPasteImageData: (Data) -> String?
 
@@ -140,6 +141,7 @@ public struct MarkdownTextView: NSViewRepresentable {
         placeholder: String? = nil,
         focusRequestID: Int = 0,
         onAcceptPromptTab: (() -> Void)? = nil,
+        onKeystroke: ((Bool) -> Void)? = nil,
         onImportMediaFile: @escaping (URL) -> String?,
         onPasteImageData: @escaping (Data) -> String?
     ) {
@@ -154,6 +156,7 @@ public struct MarkdownTextView: NSViewRepresentable {
         self.placeholder = placeholder
         self.focusRequestID = focusRequestID
         self.onAcceptPromptTab = onAcceptPromptTab
+        self.onKeystroke = onKeystroke
         self.onImportMediaFile = onImportMediaFile
         self.onPasteImageData = onPasteImageData
     }
@@ -322,9 +325,12 @@ public struct MarkdownTextView: NSViewRepresentable {
         public func textDidChange(_ notification: Notification) {
             guard let tv = notification.object as? NSTextView else { return }
             isEditingFromUI = true
+            let previousCount = lastModelText?.count ?? 0
             let current = tv.string
+            let isBackspace = current.count < previousCount
             lastModelText = current
             parent.text = current
+            parent.onKeystroke?(isBackspace)
             applyStyling(to: tv)
             isEditingFromUI = false
 

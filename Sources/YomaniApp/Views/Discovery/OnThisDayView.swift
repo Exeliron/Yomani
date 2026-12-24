@@ -97,5 +97,10 @@ public struct OnThisDayView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(palette.canvasBackground)
+        .onAppear {
+            if !appState.onThisDayEntries.isEmpty {
+                appState.recordOnThisDayVisit()
+            }
+        }
     }
 }

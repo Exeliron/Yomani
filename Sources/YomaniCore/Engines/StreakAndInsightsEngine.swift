@@ -7,6 +7,8 @@ public enum StreakAndInsightsEngine {
         primaryJournalID: String,
         habits: [HabitDefinition],
         forgivingRestDaysPerWeek: Int = 1,
+        flowStats: FlowStats = FlowStats(),
+        promptCategoriesByID: [String: PromptCategory] = [:],
         today: LocalDay = LocalDay.logicalToday()
     ) -> InsightsSnapshot {
         let primaryEntries = allEntries.filter { $0.journalID == primaryJournalID }
@@ -43,6 +45,16 @@ public enum StreakAndInsightsEngine {
         )
 
         let bookMilestones = WordCountEngine.bookMilestoneStatus(entries: allEntries)
+        let boundVolumes = WordCountEngine.buildBoundVolumes(entries: allEntries)
+        let craftMarks = CraftMarksEngine.evaluateAll(
+            allEntries: allEntries,
+            primaryJournalID: primaryJournalID,
+            habits: habits,
+            streaks: streaks,
+            boundVolumes: boundVolumes,
+            flowStats: flowStats,
+            promptCategoriesByID: promptCategoriesByID
+        )
 
         // Build 180-day heatmap cells
         let activeHabits = habits.filter { !$0.isArchived }
@@ -125,6 +137,8 @@ public enum StreakAndInsightsEngine {
         return InsightsSnapshot(
             streaks: streaks,
             bookMilestones: bookMilestones,
+            boundVolumes: boundVolumes,
+            craftMarks: craftMarks,
             habitInsights: habitInsights,
             heatmapCells: heatmapCells,
             moodSeries: moodSeries,

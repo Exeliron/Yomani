@@ -78,6 +78,91 @@ public enum WordCountEngine {
         )
     }
 
+    /// Groups entries by calendar month (`YYYY-MM`) into bound volumes for the Living Bookshelf.
+    public static func buildBoundVolumes(entries: [JournalEntry]) -> [BoundVolume] {
+        let nonEmpty = entries.filter { $0.wordCount > 0 }
+        guard !nonEmpty.isEmpty else { return [] }
+
+        let grouped = Dictionary(grouping: nonEmpty) { entry in
+            "\(entry.day.yearString)-\(entry.day.monthString)"
+        }
+
+        let monthFull = DateFormatter()
+        monthFull.dateFormat = "MMMM yyyy"
+        let monthShort = DateFormatter()
+        monthShort.dateFormat = "MMM"
+
+        return grouped.compactMap { key, monthEntries -> BoundVolume? in
+            let sorted = monthEntries.sorted { $0.day < $1.day }
+            guard let first = sorted.first, let last = sorted.last else { return nil }
+
+            let totalWords = sorted.reduce(0) { $0 + $1.wordCount }
+            let uniqueDays = Set(sorted.map(\.day))
+            let goalDays = Set(sorted.filter(\.wordGoalMet).map(\.day)).count
+
+            let moodScores = sorted.compactMap { $0.mood?.score }
+            let avgMood: Double? = moodScores.isEmpty
+                ? nil
+                : Double(moodScores.reduce(0, +)) / Double(moodScores.count)
+
+            var tagCounts: [String: Int] = [:]
+            for e in sorted {
+                for t in e.tags {
+                    tagCounts[t, default: 0] += 1
+                }
+            }
+            let topTags = tagCounts
+                .sorted { lhs, rhs in
+                    if lhs.value != rhs.value { return lhs.value > rhs.value }
+                    return lhs.key < rhs.key
+                }
+                .prefix(3)
+                .map(\.key)
+
+            let sampleDate = first.day.toDate()
+            return BoundVolume(
+                id: key,
+                year: first.day.year,
+                month: first.day.month,
+                monthLabel: monthFull.string(from: sampleDate),
+                shortMonthLabel: monthShort.string(from: sampleDate),
+                totalWords: totalWords,
+                entryCount: uniqueDays.count,
+                goalDaysCount: goalDays,
+                averageMood: avgMood,
+                topTags: Array(topTags),
+                spineColorHex: spineColorHex(for: avgMood, year: first.day.year, month: first.day.month),
+                hasGoldBand: goalDays >= 5 || totalWords >= 10_000,
+                firstDay: first.day,
+                lastDay: last.day
+            )
+        }
+        .sorted { lhs, rhs in
+            if lhs.year != rhs.year { return lhs.year < rhs.year }
+            return lhs.month < rhs.month
+        }
+    }
+
+    private static func spineColorHex(for averageMood: Double?, year: Int, month: Int) -> String {
+        guard let avg = averageMood else {
+            // Muted editorial cloth fallback when no mood was logged
+            let fallbacks = ["#7A6F64", "#6B746E", "#7B6A5E", "#636E7B"]
+            return fallbacks[abs(year * 13 + month) % fallbacks.count]
+        }
+        switch avg {
+        case ..<2.2:
+            return "#54667A" // Slate blue (reflective/stormy)
+        case 2.2..<3.1:
+            return "#8A6D5D" // Warm umber
+        case 3.1..<3.9:
+            return "#B36846" // Terracotta cloth
+        case 3.9..<4.4:
+            return "#4B7B65" // Editorial sage
+        default:
+            return "#B8893A" // Warm ochre gold
+        }
+    }
+
     private static func stripMarkdownNoise(_ input: String) -> String {
         var text = input
         // Remove Markdown images `![alt](url)` completely.

@@ -35,6 +35,12 @@ public struct EntryEditorContainerView: View {
                         saturdayReviewBanner
                     }
 
+                    // Calm Post-Flow Summary Banner with 1-click Seal Page
+                    if let flowBanner = appState.lastFlowSessionBanner, !appState.isSprintFlowActive {
+                        flowCompletedBanner(flowBanner)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+
                     // Top Editorial Toolbar
                     topBar(for: entry)
                         .padding(.horizontal, 32)
@@ -75,6 +81,9 @@ public struct EntryEditorContainerView: View {
                                 : "Start writing…",
                             focusRequestID: appState.editorFocusRequestID,
                             onAcceptPromptTab: nil,
+                            onKeystroke: { isBackspace in
+                                appState.recordEditorKeystroke(isBackspace: isBackspace)
+                            },
                             onImportMediaFile: { url in
                                 appState.importMediaFile(from: url)
                             },
@@ -95,13 +104,19 @@ public struct EntryEditorContainerView: View {
 
                     Divider().overlay(palette.border.opacity(0.75))
 
-                    // Editorial Footer: Stepping-Stone 750w Progress, Sprint Flow, Moment Append, Tags & Opt-In AI
+                    // Editorial Footer: Stepping-Stone 750w Progress, Dual Flow Engine, Moment Append, Seal Page & Opt-In AI
                     footerBar(for: entry)
                 } else {
                     emptyCanvas
                 }
             }
             .background(palette.canvasBackground)
+            .overlay {
+                if appState.isSprintFlowActive {
+                    flowCadenceBorderGlow
+                        .allowsHitTesting(false)
+                }
+            }
 
             if let transition = appState.newDayTransition {
                 NewDayPageTurnOverlay(transition: transition, palette: palette) {
@@ -109,8 +124,29 @@ public struct EntryEditorContainerView: View {
                 }
                 .zIndex(10)
             }
+
+            if appState.isSealPagePresented, let card = appState.activeMirrorCard {
+                SealPageOverlayView(appState: appState, card: card, palette: palette)
+                    .transition(.opacity)
+                    .zIndex(12)
+            }
         }
         .animation(.easeInOut(duration: 0.22), value: appState.pendingNewDayBannerDay)
+        .animation(.easeInOut(duration: 0.22), value: appState.isSealPagePresented)
+        .animation(.easeInOut(duration: 0.25), value: appState.lastFlowSessionBanner)
+    }
+
+    private var flowCadenceBorderGlow: some View {
+        let pauseLimit = Double(max(1, appState.settings.openFlowPauseSeconds))
+        let pauseRatio = (appState.activeFlowMode == .openFlow && appState.openFlowHasStartedTyping)
+            ? min(1.0, Double(appState.openFlowSecondsSinceLastKeystroke) / pauseLimit)
+            : 0.0
+        let glowColor: Color = pauseRatio >= 0.5 ? palette.warmGold : palette.accent
+        let opacity: Double = pauseRatio >= 0.5 ? max(0.08, 0.24 * (1.0 - pauseRatio)) : 0.28
+
+        return Rectangle()
+            .strokeBorder(glowColor.opacity(opacity), lineWidth: 3)
+            .animation(.easeInOut(duration: 0.45), value: appState.openFlowSecondsSinceLastKeystroke)
     }
 
     private var effectiveEditorMaxWidth: CGFloat {
@@ -272,21 +308,29 @@ public struct EntryEditorContainerView: View {
                     .foregroundStyle(palette.mutedText)
             }
 
-            // Sprint Flow Live Timer Pill or Quick Launcher
+            // Dual-Mode Flow Live Pill or Quick Launcher (5-Min Sprint / Open Flow)
             if appState.isSprintFlowActive {
                 SprintFlowStatusPill(appState: appState, entryWordCount: entry.wordCount, palette: palette)
             } else {
                 Menu {
-                    Button("5-Minute Flow Sprint") { appState.startSprintFlow(minutes: 5) }
-                    Button("10-Minute Flow Sprint") { appState.startSprintFlow(minutes: 10) }
-                    Button("15-Minute Deep Sprint") { appState.startSprintFlow(minutes: 15) }
+                    Button {
+                        appState.startSprintFlow(minutes: 5)
+                    } label: {
+                        Label("5-Minute Sprint", systemImage: "timer")
+                    }
+                    Button {
+                        appState.startOpenFlow()
+                    } label: {
+                        Label("Open Flow (\(appState.settings.openFlowPauseSeconds)s pause ends)", systemImage: "wind")
+                    }
                 } label: {
-                    Label("Sprint", systemImage: "timer")
+                    Label("Flow", systemImage: "wind")
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(palette.mutedText)
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
+                .help("Start 5-Minute Sprint or untimed Open Flow")
             }
 
             // Append Timestamped Moment
@@ -328,7 +372,7 @@ public struct EntryEditorContainerView: View {
 
             Spacer()
 
-            // Tags Inline Strip + Quiet Reflect Trigger
+            // Tags Inline Strip + Seal Page + Quiet Reflect Trigger
             if !appState.isFocusMode {
                 HStack(spacing: 6) {
                     ForEach(entry.tags.prefix(3), id: \.self) { tag in
@@ -371,6 +415,19 @@ public struct EntryEditorContainerView: View {
                         .help("Add tag")
                     }
                 }
+
+                // Seal Today's Page (Closing Ritual + Mirror Card)
+                let isSealed = entry.sealedAt != nil
+                let isReadyToSeal = entry.wordCount >= 50
+                Button {
+                    appState.sealCurrentPage()
+                } label: {
+                    Label(isSealed ? "Sealed" : "Seal Page", systemImage: isSealed ? "seal.fill" : "seal")
+                        .font(.system(size: 11.5, weight: isSealed || isReadyToSeal ? .semibold : .medium))
+                        .foregroundStyle(isSealed ? palette.successGreen : (isReadyToSeal ? palette.accent : palette.mutedText))
+                }
+                .buttonStyle(.plain)
+                .help(isSealed ? "View Mirror Card & Marginalia" : "Seal this page and view Mirror Card")
 
                 // Opt-in BYO AI Reflect Button (quiet, borderless)
                 Button {
@@ -468,6 +525,37 @@ public struct EntryEditorContainerView: View {
         .background(palette.warmGold.opacity(0.18))
     }
 
+    private func flowCompletedBanner(_ summary: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "wind")
+                .foregroundStyle(palette.accent)
+            Text(summary)
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(palette.primaryText)
+            Spacer()
+            Button("Seal Page") {
+                appState.sealCurrentPage()
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .tint(palette.accent)
+
+            Button {
+                appState.lastFlowSessionBanner = nil
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(palette.mutedText)
+                    .padding(4)
+            }
+            .buttonStyle(.plain)
+            .help("Dismiss")
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 9)
+        .background(palette.accent.opacity(0.10))
+    }
+
     private var emptyCanvas: some View {
         VStack(spacing: 14) {
             Spacer()
@@ -494,16 +582,36 @@ private struct SprintFlowStatusPill: View {
     let palette: YomaniPalette
 
     var body: some View {
-        let mins = appState.sprintRemainingSeconds / 60
-        let secs = appState.sprintRemainingSeconds % 60
         let added = max(0, entryWordCount - appState.sprintStartWordCount)
+        let isOpenFlow = appState.activeFlowMode == .openFlow
+        let displaySeconds = isOpenFlow ? appState.flowElapsedSeconds : appState.sprintRemainingSeconds
+        let mins = displaySeconds / 60
+        let secs = displaySeconds % 60
+        let pauseLimit = max(1, appState.settings.openFlowPauseSeconds)
+        let pauseRemaining = appState.openFlowPauseRemainingSeconds
+        let showPauseWarning = isOpenFlow && appState.openFlowHasStartedTyping && appState.openFlowSecondsSinceLastKeystroke >= max(3, pauseLimit / 2)
+
         HStack(spacing: 8) {
-            Image(systemName: "flame.fill")
+            Image(systemName: isOpenFlow ? "wind" : "flame.fill")
                 .font(.system(size: 11))
-                .foregroundStyle(palette.accent)
-            Text(String(format: "%d:%02d (+%dw)", mins, secs, added))
-                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
-                .foregroundStyle(palette.primaryText)
+                .foregroundStyle(showPauseWarning ? palette.warmGold : palette.accent)
+
+            if isOpenFlow && !appState.openFlowHasStartedTyping {
+                Text("Flow ready · start typing")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(palette.primaryText)
+            } else {
+                Text(String(format: "%d:%02d (+%dw)", mins, secs, added))
+                    .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(palette.primaryText)
+            }
+
+            if showPauseWarning {
+                Text("· \(pauseRemaining)s")
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(palette.warmGold)
+            }
+
             Button("Stop") {
                 appState.finishSprintFlow(completedNaturally: false)
             }
@@ -513,7 +621,7 @@ private struct SprintFlowStatusPill: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 3)
-        .background(palette.accent.opacity(0.14))
+        .background((showPauseWarning ? palette.warmGold : palette.accent).opacity(0.14))
         .clipShape(Capsule())
     }
 }

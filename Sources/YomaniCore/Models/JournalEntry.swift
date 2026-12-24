@@ -234,6 +234,10 @@ public struct JournalEntry: Identifiable, Codable, Hashable, Sendable {
     public var music: EntryMusic?
     public var promptUsed: EntryPromptUsed?
     public var saturdayReviewCompleted: Bool
+    /// Timestamp when the user sealed this page via the closing ritual.
+    public var sealedAt: Date?
+    /// Optional saved Mirror Card / AI editorial marginalia note for this page.
+    public var mirrorNote: String?
     /// Preserves arbitrary user/external YAML frontmatter keys for lossless round-tripping.
     public var extraFrontmatter: [String: String]
     /// Relative path inside the vault root (e.g. `Personal/2026/12/2026-12-21.md`).
@@ -263,6 +267,8 @@ public struct JournalEntry: Identifiable, Codable, Hashable, Sendable {
         music: EntryMusic? = nil,
         promptUsed: EntryPromptUsed? = nil,
         saturdayReviewCompleted: Bool = false,
+        sealedAt: Date? = nil,
+        mirrorNote: String? = nil,
         extraFrontmatter: [String: String] = [:],
         relativePath: String = ""
     ) {
@@ -289,6 +295,8 @@ public struct JournalEntry: Identifiable, Codable, Hashable, Sendable {
         self.music = music
         self.promptUsed = promptUsed
         self.saturdayReviewCompleted = saturdayReviewCompleted
+        self.sealedAt = sealedAt
+        self.mirrorNote = mirrorNote
         self.extraFrontmatter = extraFrontmatter
         self.relativePath = relativePath
     }

@@ -19,6 +19,7 @@ public struct InsightsDashboardView: View {
 
     @State private var writingGrouping: SquaresGroupingMode = .byMonth
     @State private var habitGrouping: SquaresGroupingMode = .byMonth
+    @State private var selectedCraftCategory: CraftMarkCategory? = nil
 
     public var body: some View {
         let snap = appState.insightsSnapshot
@@ -30,7 +31,7 @@ public struct InsightsDashboardView: View {
                         Text("Insights & Milestones")
                             .font(.system(size: 28, weight: .semibold, design: .serif))
                             .foregroundStyle(palette.primaryText)
-                        Text("Primary Journal streaks, 750-word momentum, habit patterns, and book-length lifetime milestones.")
+                        Text("Primary Journal streaks, Living Bookshelf, Craft Marks, habit patterns, and lifetime milestones.")
                             .font(.system(size: 13.5))
                             .foregroundStyle(palette.secondaryText)
                     }
@@ -76,13 +77,22 @@ public struct InsightsDashboardView: View {
                     )
                 }
 
-                // 2. Book-Length Lifetime Milestones Shelf
-                bookMilestonesSection(snap.bookMilestones)
+                // 2. Living Bookshelf & Expanded 9-Tier Literary Milestones
+                LivingBookshelfView(
+                    volumes: snap.boundVolumes,
+                    status: snap.bookMilestones,
+                    palette: palette
+                ) { volume in
+                    appState.openVolumeInTimeline(volume)
+                }
 
-                // 3. 180-Day 750-Word Heatmap (Continuous / By Month)
+                // 3. Craft Marks (26 Editorial Ink Stamps)
+                craftMarksSection(snap.craftMarks)
+
+                // 4. 180-Day 750-Word Heatmap (Continuous / By Month)
                 writingHeatmapSection(snap.heatmapCells)
 
-                // 4. Habit Streaks, Visual Squares (Continuous / By Month) & Mood x Habit Correlations
+                // 5. Habit Streaks, Visual Squares (Continuous / By Month) & Mood x Habit Correlations
                 habitsInsightsSection(snap.habitInsights, allCells: snap.heatmapCells)
 
                 // 5. Top Tags & Interactive Top Places
@@ -200,61 +210,138 @@ public struct InsightsDashboardView: View {
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(palette.border, lineWidth: 1))
     }
 
-    private func bookMilestonesSection(_ status: BookMilestoneStatus) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text("BOOK-LENGTH LIFETIME MILESTONES")
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .tracking(0.8)
-                    .foregroundStyle(palette.mutedText)
+    private func craftMarksSection(_ marks: [CraftMark]) -> some View {
+        let unlockedCount = marks.filter(\.isUnlocked).count
+        let filteredMarks: [CraftMark] = {
+            if let cat = selectedCraftCategory {
+                return marks.filter { $0.category == cat }
+            }
+            return marks
+        }()
+        let stats = appState.settings.flowStats
+
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("CRAFT MARKS · EDITORIAL STAMPS")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .tracking(0.8)
+                        .foregroundStyle(palette.mutedText)
+                    Text("\(unlockedCount) of \(marks.count) unlocked · Personal best Open Flow: \(formatDuration(stats.longestOpenFlowSeconds)) (\(stats.bestOpenFlowWords)w)")
+                        .font(.system(size: 12))
+                        .foregroundStyle(palette.secondaryText)
+                }
                 Spacer()
-                if let next = status.nextMilestone {
-                    Text("\(status.totalWords.formatted()) / \(next.targetWords.formatted()) words toward \(next.title)")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(palette.warmGold)
-                } else {
-                    Text("All literary tiers unlocked!")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(palette.successGreen)
+            }
+
+            // Category Filter Pills
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    craftCategoryPill(title: "All (\(marks.count))", isSelected: selectedCraftCategory == nil) {
+                        selectedCraftCategory = nil
+                    }
+                    ForEach(CraftMarkCategory.allCases) { category in
+                        let catMarks = marks.filter { $0.category == category }
+                        let catUnlocked = catMarks.filter(\.isUnlocked).count
+                        craftCategoryPill(
+                            title: "\(category.rawValue) (\(catUnlocked)/\(catMarks.count))",
+                            isSelected: selectedCraftCategory == category
+                        ) {
+                            selectedCraftCategory = category
+                        }
+                    }
                 }
             }
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 5), spacing: 10) {
-                ForEach(BookMilestone.all) { milestone in
-                    let unlocked = status.totalWords >= milestone.targetWords
-                    let isNext = status.nextMilestone?.id == milestone.id
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Image(systemName: milestone.iconName)
-                                .font(.system(size: 18))
-                                .foregroundStyle(unlocked ? palette.warmGold : palette.mutedText)
-                            Spacer()
-                            if unlocked {
-                                Image(systemName: "checkmark.seal.fill")
-                                    .foregroundStyle(palette.successGreen)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 205), spacing: 10)], spacing: 10) {
+                ForEach(filteredMarks) { mark in
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .top, spacing: 10) {
+                            ZStack {
+                                Circle()
+                                    .fill(mark.isUnlocked ? palette.accent.opacity(0.15) : palette.border.opacity(0.35))
+                                    .frame(width: 32, height: 32)
+                                Image(systemName: mark.iconName)
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(mark.isUnlocked ? palette.accent : palette.mutedText)
+                            }
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 5) {
+                                    Text(mark.title)
+                                        .font(.system(size: 13, weight: .semibold, design: .serif))
+                                        .foregroundStyle(mark.isUnlocked ? palette.primaryText : palette.secondaryText)
+                                        .lineLimit(1)
+                                    Spacer()
+                                    if mark.isUnlocked {
+                                        Image(systemName: "checkmark.seal.fill")
+                                            .font(.system(size: 12))
+                                            .foregroundStyle(palette.successGreen)
+                                    }
+                                }
+                                Text(mark.detail)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(palette.mutedText)
+                                    .lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
-                        Text(milestone.title)
-                            .font(.system(size: 13.5, weight: .semibold, design: .serif))
-                            .foregroundStyle(unlocked || isNext ? palette.primaryText : palette.mutedText)
-                        Text("\(milestone.targetWords.formatted()) words")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(palette.mutedText)
+
+                        // Subtle progress bar + label
+                        HStack(spacing: 8) {
+                            GeometryReader { geo in
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(palette.border.opacity(0.7))
+                                    Capsule()
+                                        .fill(mark.isUnlocked ? palette.successGreen : palette.warmGold)
+                                        .frame(width: geo.size.width * mark.progressFraction)
+                                }
+                            }
+                            .frame(height: 3.5)
+
+                            Text(mark.unlockedDay?.isoString ?? mark.progressLabel)
+                                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                                .foregroundStyle(mark.isUnlocked ? palette.successGreen : palette.mutedText)
+                                .lineLimit(1)
+                        }
                     }
-                    .padding(14)
+                    .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(unlocked ? palette.warmGold.opacity(0.12) : palette.canvasBackground)
+                    .background(mark.isUnlocked ? palette.accent.opacity(0.06) : palette.canvasBackground)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                     .overlay(
                         RoundedRectangle(cornerRadius: 10)
-                            .stroke(isNext ? palette.warmGold : palette.border.opacity(0.6), lineWidth: isNext ? 1.5 : 1)
+                            .stroke(mark.isUnlocked ? palette.accent.opacity(0.32) : palette.border.opacity(0.6), lineWidth: 1)
                     )
+                    .opacity(mark.isUnlocked ? 1.0 : 0.82)
                 }
             }
         }
         .padding(20)
         .background(palette.surfaceBackground)
         .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func craftCategoryPill(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
+                .foregroundStyle(isSelected ? .white : palette.secondaryText)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(isSelected ? palette.accent : palette.canvasBackground)
+                .clipShape(Capsule())
+                .overlay(
+                    Capsule()
+                        .stroke(isSelected ? palette.accent : palette.border, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func formatDuration(_ seconds: Int) -> String {
+        if seconds <= 0 { return "0:00" }
+        return String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
 
     private func writingHeatmapSection(_ cells: [DailyHeatmapCell]) -> some View {

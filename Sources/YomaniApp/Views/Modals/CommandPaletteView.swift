@@ -21,11 +21,14 @@ public struct CommandPaletteView: View {
             PaletteCommand(title: "Open Today's Page", subtitle: appState.logicalToday.isoString, icon: "sun.horizon.fill") {
                 appState.openOrCreateTodayEntry()
             },
-            PaletteCommand(title: "Start 5-Minute Sprint Flow", subtitle: "Timed distraction-free freewrite", icon: "flame.fill") {
+            PaletteCommand(title: "Start 5-Minute Sprint", subtitle: "Fixed 5:00 distraction-free freewrite (⇧⌘S)", icon: "timer") {
                 appState.startSprintFlow(minutes: 5)
             },
-            PaletteCommand(title: "Start 10-Minute Sprint Flow", subtitle: "Deep freewrite toward 750 words", icon: "timer") {
-                appState.startSprintFlow(minutes: 10)
+            PaletteCommand(title: "Start Open Flow (Untimed)", subtitle: "Write endlessly — a \(appState.settings.openFlowPauseSeconds)s pause gently ends flow", icon: "wind") {
+                appState.startOpenFlow()
+            },
+            PaletteCommand(title: "Seal Today's Page", subtitle: "Closing ritual + AI marginalia & Vault Echo", icon: "seal.fill") {
+                appState.sealCurrentPage()
             },
             PaletteCommand(title: "Append Timestamped Moment", subtitle: "Insert ### HH:mm into today's file", icon: "clock.badge.plus") {
                 appState.appendTimestampedMoment()
