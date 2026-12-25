@@ -239,9 +239,9 @@ public enum AIProviderKind: String, Codable, CaseIterable, Sendable {
 
     public var defaultModel: String {
         switch self {
-        case .claude: return "claude-sonnet-4-5"
-        case .openAI: return "gpt-4.1-mini"
-        case .gemini: return "gemini-2.5-flash"
+        case .claude: return "claude-sonnet-5-6"
+        case .openAI: return "gpt-6.2-sol"
+        case .gemini: return "gemini-helium"
         }
     }
 }

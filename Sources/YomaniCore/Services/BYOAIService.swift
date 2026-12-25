@@ -131,8 +131,8 @@ public enum BYOAIService {
         throw BYOAIError.invalidResponse
     }
 
-    /// Generates a short, perceptive 2–3 sentence editorial marginalia note for the Seal Page Mirror Card.
-    /// Anchors directly in what the user wrote, matches the entry's language (Hebrew/English/mixed),
+    /// Generates a brief 1–3 sentence margin note for the Seal Page Mirror Card.
+    /// Anchors directly in what the user wrote, matches the entry's language and weight,
     /// and avoids therapy-speak or cheerleading.
     public static func mirrorMarginalia(
         entry: JournalEntry,
@@ -151,26 +151,35 @@ public enum BYOAIService {
             .joined(separator: "\n")
 
         let systemPrompt = """
-        You are an understated, perceptive literary editor writing a brief margin note at the end of a user's private journal page.
-        Read today's entry (and, if provided, brief snippets from recent days) and write 2 to 3 concise sentences:
-        - Name the underlying tension, quiet realization, or shift in perspective actually present in what they wrote—anchored in their concrete details.
-        - If a clear thread connects to recent days, weave it in naturally without forcing it.
-        - End with one quiet, resonant observation (not a generic question).
-        Strictly avoid therapy-speak, clichés, praise/cheerleading ("Great job journaling!"), or unsolicited advice.
-        Match the exact language of the entry (Hebrew if Hebrew, English if English, or natural mix if mixed).
-        Output ONLY the 2-3 sentence margin note, plain text, no heading or quotes.
+        You write a brief margin note at the end of a user's private journal entry. Your voice is understated, observant, and grounded—like a sharp, quiet reader who notices what matters without making a speech about it.
+
+        Read <today_entry> (and <recent_entries>, if provided) and write 1 to 3 short sentences:
+        1. Notice what is actually there: a tension, a shift, a recurring detail, or simply the core mood of the day—anchored in the user's own concrete details rather than abstract labels.
+        2. Match the weight of the entry. If the entry is mundane, brief, or purely factual, keep the note light and proportional (even a single sentence). Never invent depth, drama, or hidden meaning that isn't on the page.
+        3. Only reference <recent_entries> if a clear, unmistakable thread connects them to today. Otherwise, ignore them completely.
+        4. Close with a quiet, specific observation that lingers—never a question, a call to action, or a neat moral.
+
+        Voice & constraints:
+        - Address the user naturally ("you") or speak directly to the moment; never refer to them in the third person ("the writer", "the author").
+        - Use plain, precise language. Avoid faux-poetic clichés, grand metaphors, and overwritten "literary" flourishes.
+        - Strictly avoid therapy-speak ("holding space", "unpack", "boundaries", "validating"), cheerleading ("Great job showing up!"), summary recaps ("Today you..."), or unsolicited advice.
+        - Match the exact language and register of <today_entry> (English, Hebrew, or a natural mix). In Hebrew, write in natural, idiomatic modern Hebrew—never stiff, overly formal, or translated-sounding phrasing.
+
+        Output ONLY the plain-text margin note. No headings, labels, bullet points, or quotation marks.
         """
 
-        var userPayload = "TODAY [\(entry.day.isoString)]"
+        var todayBlock = "Date: \(entry.day.isoString)"
         if !entry.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            userPayload += " — \(entry.title)"
+            todayBlock += "\nTitle: \(entry.title)"
         }
         if let mood = entry.mood {
-            userPayload += " (Mood: \(mood.score)/5 \(mood.title))"
+            todayBlock += "\nMood: \(mood.score)/5 \(mood.title)"
         }
-        userPayload += "\n\n\(String(trimmed.prefix(10_000)))"
+        todayBlock += "\n\n\(String(trimmed.prefix(10_000)))"
+
+        var userPayload = "<today_entry>\n\(todayBlock)\n</today_entry>"
         if !recentContext.isEmpty {
-            userPayload += "\n\nRECENT CONTEXT:\n\(recentContext)"
+            userPayload += "\n\n<recent_entries>\n\(recentContext)\n</recent_entries>"
         }
 
         let response = try await sendPrompt(
@@ -218,7 +227,7 @@ public enum BYOAIService {
 
         let payload: [String: Any] = [
             "model": model,
-            "max_tokens": 1024,
+            "max_tokens": 4096,
             "system": system,
             "messages": [["role": "user", "content": user]]
         ]
@@ -227,9 +236,16 @@ public enum BYOAIService {
         let (data, resp) = try await URLSession.shared.data(for: req)
         try validateHTTP(resp, data: data)
         if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let content = json["content"] as? [[String: Any]],
-           let text = content.first?["text"] as? String {
-            return text
+           let content = json["content"] as? [[String: Any]] {
+            let textBlocks = content
+                .filter { ($0["type"] as? String) == "text" }
+                .compactMap { $0["text"] as? String }
+            if !textBlocks.isEmpty {
+                return textBlocks.joined(separator: "\n")
+            }
+            if let fallback = content.compactMap({ $0["text"] as? String }).first {
+                return fallback
+            }
         }
         throw BYOAIError.invalidResponse
     }
@@ -281,9 +297,16 @@ public enum BYOAIService {
         if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let candidates = json["candidates"] as? [[String: Any]],
            let content = candidates.first?["content"] as? [String: Any],
-           let parts = content["parts"] as? [[String: Any]],
-           let text = parts.first?["text"] as? String {
-            return text
+           let parts = content["parts"] as? [[String: Any]] {
+            let answerParts = parts
+                .filter { ($0["thought"] as? Bool) != true }
+                .compactMap { $0["text"] as? String }
+            if !answerParts.isEmpty {
+                return answerParts.joined()
+            }
+            if let fallback = parts.compactMap({ $0["text"] as? String }).first {
+                return fallback
+            }
         }
         throw BYOAIError.invalidResponse
     }
