@@ -65,7 +65,11 @@ public final class ContextDrawerService {
 
     public func requestCalendarAccess() async -> Bool {
         guard hasCalendarPrivacyKey else { return false }
-        let granted = (try? await eventStore.requestFullAccessToEvents()) ?? false
+        let granted: Bool = await withCheckedContinuation { cont in
+            eventStore.requestFullAccessToEvents { granted, _ in
+                cont.resume(returning: granted)
+            }
+        }
         if granted {
             eventStore.reset()
         }
