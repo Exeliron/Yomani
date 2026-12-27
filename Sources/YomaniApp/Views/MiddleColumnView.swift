@@ -5,14 +5,30 @@ public struct MiddleColumnView: View {
     @Bindable var appState: AppState
     let palette: YomaniPalette
 
-    private var groupedByMonth: [(String, [JournalEntry])] {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "MMMM yyyy"
-        var groups: [(String, [JournalEntry])] = []
-        var map: [String: Int] = [:]
+    private static let monthHeaderFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "MMMM yyyy"
+        return f
+    }()
 
-        for entry in appState.filteredEntries {
-            let key = formatter.string(from: entry.day.toDate()).uppercased()
+    private static let weekdayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "EEE"
+        return f
+    }()
+
+    private var groupedByMonth: [(String, [JournalEntry])] {
+        let filtered = appState.filteredEntries
+        var groups: [(String, [JournalEntry])] = []
+
+        let pinned = filtered.filter(\.pinned)
+        if !pinned.isEmpty {
+            groups.append(("PINNED", pinned))
+        }
+
+        var map: [String: Int] = [:]
+        for entry in filtered where !entry.pinned {
+            let key = Self.monthHeaderFormatter.string(from: entry.day.toDate()).uppercased()
             if let idx = map[key] {
                 groups[idx].1.append(entry)
             } else {
@@ -21,6 +37,23 @@ public struct MiddleColumnView: View {
             }
         }
         return groups
+    }
+
+    private var activeDateRangeLabel: String? {
+        guard appState.searchFilter.startDay != nil || appState.searchFilter.endDay != nil else { return nil }
+        if let start = appState.searchFilter.startDay, let end = appState.searchFilter.endDay {
+            if start.year == end.year && start.month == end.month {
+                return Self.monthHeaderFormatter.string(from: start.toDate())
+            }
+            return "\(start.isoString) – \(end.isoString)"
+        }
+        if let start = appState.searchFilter.startDay {
+            return "From \(start.isoString)"
+        }
+        if let end = appState.searchFilter.endDay {
+            return "Until \(end.isoString)"
+        }
+        return nil
     }
 
     public var body: some View {
@@ -59,7 +92,7 @@ public struct MiddleColumnView: View {
                         filterChip("Starred", icon: "star.fill", active: appState.searchFilter.starredOnly) {
                             appState.searchFilter.starredOnly.toggle()
                         }
-                        filterChip("750w", icon: "checkmark.circle", active: appState.searchFilter.goalMetOnly) {
+                        filterChip("\(appState.settings.dailyWordGoal)w", icon: "checkmark.circle", active: appState.searchFilter.goalMetOnly) {
                             appState.searchFilter.goalMetOnly.toggle()
                         }
                         filterChip("Media", icon: "photo", active: appState.searchFilter.hasMediaOnly) {
@@ -71,6 +104,12 @@ public struct MiddleColumnView: View {
                         if let activeTag = appState.searchFilter.tag {
                             filterChip("#\(activeTag)", icon: "xmark", active: true) {
                                 appState.searchFilter.tag = nil
+                            }
+                        }
+                        if let rangeLabel = activeDateRangeLabel {
+                            filterChip(rangeLabel, icon: "xmark", active: true) {
+                                appState.searchFilter.startDay = nil
+                                appState.searchFilter.endDay = nil
                             }
                         }
                     }
@@ -146,11 +185,6 @@ public struct MiddleColumnView: View {
     private func timelineCard(for entry: JournalEntry) -> some View {
         let isSelected = appState.selectedEntryID == entry.id
         let journal = appState.journals.first(where: { $0.id == entry.journalID })
-        let weekdayFormatter: DateFormatter = {
-            let f = DateFormatter()
-            f.dateFormat = "EEE"
-            return f
-        }()
         let hitSnippet = appState.searchHits.first(where: { $0.id == entry.id })?.snippet
 
         return Button {
@@ -162,7 +196,7 @@ public struct MiddleColumnView: View {
                     Text(String(format: "%02d", entry.day.day))
                         .font(.system(size: 19, weight: .semibold, design: .serif))
                         .foregroundStyle(isSelected ? palette.accent : palette.primaryText)
-                    Text(weekdayFormatter.string(from: entry.day.toDate()).uppercased())
+                    Text(Self.weekdayFormatter.string(from: entry.day.toDate()).uppercased())
                         .font(.system(size: 9.5, weight: .semibold))
                         .foregroundStyle(palette.mutedText)
                 }

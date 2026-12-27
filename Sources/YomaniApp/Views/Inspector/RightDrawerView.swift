@@ -183,10 +183,12 @@ public struct RightDrawerView: View {
     }
 
     private func todaysContextSection(for day: LocalDay) -> some View {
-        let hasAppleCalendar = appState.contextService.calendarAuthorizationStatus() == .fullAccess
-        let hasGoogleCalendar = !appState.settings.googleCalendarFeeds.filter(\.isEnabled).isEmpty
+        let showCalendars = appState.settings.showCalendarContext
+        let showPhotos = appState.settings.showPhotosContext
+        let hasAppleCalendar = showCalendars && appState.contextService.calendarAuthorizationStatus() == .fullAccess
+        let hasGoogleCalendar = showCalendars && !appState.settings.googleCalendarFeeds.filter(\.isEnabled).isEmpty
         let photoAuth = appState.contextService.photosAuthorizationStatus()
-        let hasPhotos = photoAuth == .authorized || photoAuth == .limited
+        let hasPhotos = showPhotos && (photoAuth == .authorized || photoAuth == .limited)
         let hasAnyContextSource = hasAppleCalendar || hasGoogleCalendar || hasPhotos
 
         return VStack(alignment: .leading, spacing: 10) {
@@ -200,7 +202,7 @@ public struct RightDrawerView: View {
                     ProgressView().scaleEffect(0.55)
                 }
                 Menu {
-                    if !hasAppleCalendar {
+                    if showCalendars && !hasAppleCalendar {
                         Button("Connect Apple Calendar") {
                             if !appState.contextService.hasCalendarPrivacyKey {
                                 appState.showToast("Rebuild via XcodeGen (Yomani.app) so macOS Calendar permissions are embedded.")
@@ -215,10 +217,12 @@ public struct RightDrawerView: View {
                             }
                         }
                     }
-                    Button(hasGoogleCalendar ? "Manage Google Calendars…" : "Connect Google Calendar…") {
-                        appState.isGoogleCalendarSheetPresented = true
+                    if showCalendars {
+                        Button(hasGoogleCalendar ? "Manage Google Calendars…" : "Connect Google Calendar…") {
+                            appState.isGoogleCalendarSheetPresented = true
+                        }
                     }
-                    if !hasPhotos {
+                    if showPhotos && !hasPhotos {
                         Button("Connect Apple Photos") {
                             if !appState.contextService.hasPhotosPrivacyKey {
                                 appState.showToast("Rebuild via XcodeGen (Yomani.app) so macOS Photos permissions are embedded.")
@@ -249,7 +253,12 @@ public struct RightDrawerView: View {
                 .help("Connect or refresh Calendar & Photos")
             }
 
-            if !hasAnyContextSource {
+            if !showCalendars && !showPhotos {
+                Text("Calendar and Photos context are turned off in Settings → General.")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(palette.mutedText)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if !hasAnyContextSource {
                 Text("Connect Calendar or Photos from the menu above to pull events and photos into your entries.")
                     .font(.system(size: 11.5))
                     .foregroundStyle(palette.mutedText)
@@ -257,7 +266,7 @@ public struct RightDrawerView: View {
             }
 
             // Combined Apple + Google Calendar Events
-            if hasAppleCalendar || hasGoogleCalendar {
+            if showCalendars && (hasAppleCalendar || hasGoogleCalendar) {
                 if appState.contextEvents.isEmpty && !appState.isLoadingCalendars {
                     Text("No calendar events on \(day.isoString).")
                         .font(.system(size: 11.5))
@@ -298,7 +307,7 @@ public struct RightDrawerView: View {
             }
 
             // Photos Taken on Selected Date
-            if hasPhotos && !appState.contextPhotos.isEmpty {
+            if showPhotos && hasPhotos && !appState.contextPhotos.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
                         ForEach(appState.contextPhotos) { photo in
@@ -349,7 +358,7 @@ public struct RightDrawerView: View {
                 }
 
                 Button {
-                    Task { await appState.captureMetadataForEntry(entryID: entry.id) }
+                    Task { await appState.captureMetadataForEntry(entryID: entry.id, forceRefresh: true) }
                 } label: {
                     Image(systemName: "arrow.clockwise")
                         .font(.system(size: 10.5))

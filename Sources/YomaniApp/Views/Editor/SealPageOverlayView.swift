@@ -308,6 +308,11 @@ public struct SealPageOverlayView: View {
                 Text(err)
                     .font(.system(size: 12))
                     .foregroundStyle(palette.mutedText)
+            } else if appState.canAutoFetchMirrorAI {
+                Text("Write at least 10 words on this page to generate an editorial margin note.")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(palette.mutedText)
+                    .lineSpacing(2)
             } else {
                 Text("Add a BYO-Key AI provider in Settings → Opt-In AI and enable AI on this journal to receive an automatic editorial margin note when you seal a page.")
                     .font(.system(size: 12.5))

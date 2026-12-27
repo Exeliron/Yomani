@@ -80,7 +80,6 @@ public struct EntryEditorContainerView: View {
                                 ? "Start writing… or press ⌥P for a prompt"
                                 : "Start writing…",
                             focusRequestID: appState.editorFocusRequestID,
-                            onAcceptPromptTab: nil,
                             onKeystroke: { isBackspace in
                                 appState.recordEditorKeystroke(isBackspace: isBackspace)
                             },
@@ -97,9 +96,12 @@ public struct EntryEditorContainerView: View {
                     .frame(maxWidth: effectiveEditorMaxWidth)
                     .padding(.horizontal, appState.settings.useFullWidthEditor ? 48 : 40)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        appState.editorFocusRequestID += 1
+                    .background {
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                appState.editorFocusRequestID += 1
+                            }
                     }
 
                     Divider().overlay(palette.border.opacity(0.75))
@@ -137,7 +139,7 @@ public struct EntryEditorContainerView: View {
     }
 
     private var flowCadenceBorderGlow: some View {
-        let pauseLimit = Double(max(1, appState.settings.openFlowPauseSeconds))
+        let pauseLimit = Double(appState.effectiveOpenFlowPauseSeconds)
         let pauseRatio = (appState.activeFlowMode == .openFlow && appState.openFlowHasStartedTyping)
             ? min(1.0, Double(appState.openFlowSecondsSinceLastKeystroke) / pauseLimit)
             : 0.0
@@ -375,23 +377,30 @@ public struct EntryEditorContainerView: View {
             // Tags Inline Strip + Seal Page + Quiet Reflect Trigger
             if !appState.isFocusMode {
                 HStack(spacing: 6) {
-                    ForEach(entry.tags.prefix(3), id: \.self) { tag in
-                        HStack(spacing: 3) {
-                            Text("#\(tag)")
-                                .font(.system(size: 11))
-                            Button {
-                                appState.removeTag(tag)
-                            } label: {
-                                Image(systemName: "xmark")
-                                    .font(.system(size: 8))
+                    if !entry.tags.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 5) {
+                                ForEach(entry.tags, id: \.self) { tag in
+                                    HStack(spacing: 3) {
+                                        Text("#\(tag)")
+                                            .font(.system(size: 11))
+                                        Button {
+                                            appState.removeTag(tag)
+                                        } label: {
+                                            Image(systemName: "xmark")
+                                                .font(.system(size: 8))
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 3)
+                                    .background(palette.surfaceBackground)
+                                    .foregroundStyle(palette.secondaryText)
+                                    .clipShape(Capsule())
+                                }
                             }
-                            .buttonStyle(.plain)
                         }
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(palette.surfaceBackground)
-                        .foregroundStyle(palette.secondaryText)
-                        .clipShape(Capsule())
+                        .frame(maxWidth: 240)
                     }
 
                     if isAddingTag {
@@ -490,15 +499,16 @@ public struct EntryEditorContainerView: View {
     }
 
     private var saturdayReviewBanner: some View {
-        HStack(spacing: 10) {
+        let dayName = appState.weeklyReviewWeekdayName
+        return HStack(spacing: 10) {
             Image(systemName: "sparkles.rectangle.stack.fill")
                 .foregroundStyle(palette.warmGold)
-            Text("It's Saturday — take 3 minutes for your Guided Saturday Review.")
+            Text("It's \(dayName) — take 3 minutes for your Guided \(dayName) Review.")
                 .font(.system(size: 12.5, weight: .medium))
                 .foregroundStyle(palette.primaryText)
             Spacer()
-            Button("Start Saturday Review") {
-                appState.isSaturdayReviewPresented = true
+            Button("Start \(dayName) Review") {
+                appState.openWeeklyReview(anchorDay: appState.selectedEntry?.day ?? appState.logicalToday)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.small)
@@ -587,7 +597,7 @@ private struct SprintFlowStatusPill: View {
         let displaySeconds = isOpenFlow ? appState.flowElapsedSeconds : appState.sprintRemainingSeconds
         let mins = displaySeconds / 60
         let secs = displaySeconds % 60
-        let pauseLimit = max(1, appState.settings.openFlowPauseSeconds)
+        let pauseLimit = appState.effectiveOpenFlowPauseSeconds
         let pauseRemaining = appState.openFlowPauseRemainingSeconds
         let showPauseWarning = isOpenFlow && appState.openFlowHasStartedTyping && appState.openFlowSecondsSinceLastKeystroke >= max(3, pauseLimit / 2)
 

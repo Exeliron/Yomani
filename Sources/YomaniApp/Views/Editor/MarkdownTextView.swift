@@ -11,7 +11,7 @@ import YomaniCore
 final class YomaniNSTextView: NSTextView {
     var onImportMediaFile: ((URL) -> String?)?
     var onPasteImageData: ((Data) -> String?)?
-    var onAcceptPromptTab: (() -> Void)?
+    var onManualParagraphDirection: ((Int, NSWritingDirection) -> Void)?
     var placeholderText: String? {
         didSet {
             if oldValue != placeholderText {
@@ -79,14 +79,9 @@ final class YomaniNSTextView: NSTextView {
         super.paste(sender)
     }
 
-    /// Manual per-paragraph writing direction shortcuts (⌃⌘→ LTR / ⌃⌘← RTL)
-    /// and instant Tab-to-accept prompt on an empty page.
+    /// Manual per-paragraph writing direction shortcuts (⌃⌘→ LTR / ⌃⌘← RTL).
     override func keyDown(with event: NSEvent) {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        if flags.isEmpty && event.keyCode == 48 && string.isEmpty, let onAcceptPromptTab {
-            onAcceptPromptTab()
-            return
-        }
         if flags == [.control, .command] {
             if event.keyCode == 124 { // Right arrow -> LTR
                 applyManualParagraphDirection(.leftToRight)
@@ -105,6 +100,18 @@ final class YomaniNSTextView: NSTextView {
         let safeSel = NSRange(location: min(selectedRange().location, nsString.length), length: 0)
         let paraRange = nsString.paragraphRange(for: safeSel)
         guard paraRange.length > 0 else { return }
+
+        // Determine paragraph index so Coordinator preserves this override across subsequent applyStyling passes.
+        var paragraphIndex = 0
+        var scan = 0
+        while scan < paraRange.location && scan < nsString.length {
+            let r = nsString.paragraphRange(for: NSRange(location: scan, length: 0))
+            guard r.length > 0 else { break }
+            paragraphIndex += 1
+            scan = NSMaxRange(r)
+        }
+        onManualParagraphDirection?(paragraphIndex, direction)
+
         let attrLoc = min(paraRange.location, storage.length - 1)
         let style = (storage.attribute(.paragraphStyle, at: attrLoc, effectiveRange: nil) as? NSParagraphStyle)?
             .mutableCopy() as? NSMutableParagraphStyle ?? NSMutableParagraphStyle()
@@ -124,7 +131,6 @@ public struct MarkdownTextView: NSViewRepresentable {
     let typewriterScrolling: Bool
     let placeholder: String?
     let focusRequestID: Int
-    let onAcceptPromptTab: (() -> Void)?
     let onKeystroke: ((Bool) -> Void)?
     let onImportMediaFile: (URL) -> String?
     let onPasteImageData: (Data) -> String?
@@ -140,7 +146,6 @@ public struct MarkdownTextView: NSViewRepresentable {
         typewriterScrolling: Bool,
         placeholder: String? = nil,
         focusRequestID: Int = 0,
-        onAcceptPromptTab: (() -> Void)? = nil,
         onKeystroke: ((Bool) -> Void)? = nil,
         onImportMediaFile: @escaping (URL) -> String?,
         onPasteImageData: @escaping (Data) -> String?
@@ -155,7 +160,6 @@ public struct MarkdownTextView: NSViewRepresentable {
         self.typewriterScrolling = typewriterScrolling
         self.placeholder = placeholder
         self.focusRequestID = focusRequestID
-        self.onAcceptPromptTab = onAcceptPromptTab
         self.onKeystroke = onKeystroke
         self.onImportMediaFile = onImportMediaFile
         self.onPasteImageData = onPasteImageData
@@ -206,7 +210,9 @@ public struct MarkdownTextView: NSViewRepresentable {
         textView.registerForDraggedTypes([.fileURL, .png, .tiff])
         textView.onImportMediaFile = onImportMediaFile
         textView.onPasteImageData = onPasteImageData
-        textView.onAcceptPromptTab = onAcceptPromptTab
+        textView.onManualParagraphDirection = { [weak coordinator = context.coordinator] paraIndex, dir in
+            coordinator?.manualParagraphDirections[paraIndex] = dir
+        }
         textView.placeholderText = placeholder
         textView.placeholderColor = palette.nsSecondaryText
         textView.placeholderFont = YomaniPalette.editorNSFont(family: fontFamily, size: fontSize)
@@ -229,7 +235,9 @@ public struct MarkdownTextView: NSViewRepresentable {
         guard let textView = scrollView.documentView as? YomaniNSTextView else { return }
         textView.onImportMediaFile = onImportMediaFile
         textView.onPasteImageData = onPasteImageData
-        textView.onAcceptPromptTab = onAcceptPromptTab
+        textView.onManualParagraphDirection = { [weak coordinator = context.coordinator] paraIndex, dir in
+            coordinator?.manualParagraphDirections[paraIndex] = dir
+        }
         textView.placeholderText = placeholder
         textView.placeholderColor = palette.nsSecondaryText
         textView.placeholderFont = YomaniPalette.editorNSFont(family: fontFamily, size: fontSize)
@@ -246,6 +254,7 @@ public struct MarkdownTextView: NSViewRepresentable {
         if switchedEntry {
             context.coordinator.lastEntryID = entryID
             context.coordinator.lastModelText = text
+            context.coordinator.manualParagraphDirections.removeAll()
             context.coordinator.isEditingFromUI = true
             textView.string = text
             textView.setSelectedRange(NSRange(location: 0, length: 0))
@@ -317,6 +326,7 @@ public struct MarkdownTextView: NSViewRepresentable {
         var lastFocusRequestID: Int = -1
         var lastStyleSignature: StyleSignature?
         var lastStyledActiveParagraphRange: NSRange?
+        var manualParagraphDirections: [Int: NSWritingDirection] = [:]
 
         init(_ parent: MarkdownTextView) {
             self.parent = parent
@@ -394,23 +404,27 @@ public struct MarkdownTextView: NSViewRepresentable {
                 .paragraphStyle: defaultParagraph
             ], range: fullRange)
 
-            // Per-paragraph natural direction + heading / blockquote / timestamp styling
+            // Per-paragraph natural direction (or manual override) + heading / blockquote / timestamp styling
+            var headingRanges: [NSRange] = []
             var cursor = 0
+            var paragraphIndex = 0
             while cursor < nsString.length {
                 let paraRange = nsString.paragraphRange(for: NSRange(location: cursor, length: 0))
                 guard paraRange.length > 0 else { break }
                 let line = nsString.substring(with: paraRange)
                 let trimmed = line.trimmingCharacters(in: .whitespaces)
 
-                let paraStyle = defaultParagraph.mutableCopy() as! NSMutableParagraphStyle
-                paraStyle.baseWritingDirection = Self.inferredDirection(for: trimmed)
+                let paraStyle = (defaultParagraph.mutableCopy() as? NSMutableParagraphStyle) ?? NSMutableParagraphStyle()
+                paraStyle.baseWritingDirection = manualParagraphDirections[paragraphIndex] ?? Self.inferredDirection(for: trimmed)
 
                 if trimmed.hasPrefix("# ") {
                     paraStyle.paragraphSpacingBefore = 14
                     storage.addAttributes([.font: h1Font, .paragraphStyle: paraStyle], range: paraRange)
+                    headingRanges.append(paraRange)
                 } else if trimmed.hasPrefix("## ") {
                     paraStyle.paragraphSpacingBefore = 12
                     storage.addAttributes([.font: h2Font, .paragraphStyle: paraStyle], range: paraRange)
+                    headingRanges.append(paraRange)
                 } else if trimmed.hasPrefix("### ") {
                     paraStyle.paragraphSpacingBefore = 10
                     storage.addAttributes([
@@ -418,6 +432,7 @@ public struct MarkdownTextView: NSViewRepresentable {
                         .foregroundColor: parent.palette.nsAccent,
                         .paragraphStyle: paraStyle
                     ], range: paraRange)
+                    headingRanges.append(paraRange)
                 } else if trimmed.hasPrefix("> ") {
                     paraStyle.headIndent = 14
                     paraStyle.firstLineHeadIndent = 14
@@ -430,11 +445,15 @@ public struct MarkdownTextView: NSViewRepresentable {
                 }
 
                 cursor = NSMaxRange(paraRange)
+                paragraphIndex += 1
             }
 
-            // Inline **bold**
+            // Inline **bold** (skip heading ranges so bold text inside headings keeps heading font size)
             applyRegex(Self.boldRegex, in: fullString, fullRange: fullRange) { range in
-                storage.addAttribute(.font, value: boldFont, range: range)
+                let overlapsHeading = headingRanges.contains { NSIntersectionRange($0, range).length > 0 }
+                if !overlapsHeading {
+                    storage.addAttribute(.font, value: boldFont, range: range)
+                }
             }
 
             // Inline `code`

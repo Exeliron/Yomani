@@ -85,9 +85,25 @@ public struct RootContentView: View {
         .animation(.easeInOut(duration: 0.2), value: appState.isPromptBrowserPresented)
         .animation(.easeInOut(duration: 0.2), value: appState.toastMessage)
         .onChange(of: appState.lockManager.isLocked) { _, isLocked in
-            if !isLocked {
+            if isLocked {
+                appState.isCommandPalettePresented = false
+                appState.isPromptBrowserPresented = false
+                appState.isSaturdayReviewPresented = false
+                appState.isHabitManagerPresented = false
+                appState.isAIReflectPresented = false
+                appState.isGoogleCalendarSheetPresented = false
+                appState.isUpdateSheetPresented = false
+                appState.isNewJournalPresented = false
+                appState.closeSealPageOverlay()
+            } else {
                 appState.checkForDayRollover()
             }
+        }
+        .onChange(of: appState.isCommandPalettePresented) { _, presented in
+            if presented { appState.isPromptBrowserPresented = false }
+        }
+        .onChange(of: appState.isPromptBrowserPresented) { _, presented in
+            if presented { appState.isCommandPalettePresented = false }
         }
     }
 
