@@ -187,7 +187,7 @@ public struct LivingBookshelfView: View {
                         .tracking(0.8)
                         .foregroundStyle(.white.opacity(0.94))
 
-                    Text(String(volume.year % 100))
+                    Text(String(format: "%02d", volume.year % 100))
                         .font(.system(size: 9, weight: .medium, design: .monospaced))
                         .foregroundStyle(.white.opacity(0.72))
 

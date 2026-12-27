@@ -14,16 +14,21 @@ public struct GoogleMapsWebView: NSViewRepresentable {
         self.zoom = zoom
     }
 
+    private var locationKey: String {
+        "\(String(format: "%.5f", location.latitude)),\(String(format: "%.5f", location.longitude)),\(zoom)"
+    }
+
     public func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.setValue(false, forKey: "drawsBackground")
+        context.coordinator.lastLoadedKey = locationKey
         loadLocation(in: webView)
         return webView
     }
 
     public func updateNSView(_ webView: WKWebView, context: Context) {
-        let targetKey = "\(String(format: "%.5f", location.latitude)),\(String(format: "%.5f", location.longitude)),\(zoom)"
+        let targetKey = locationKey
         if context.coordinator.lastLoadedKey != targetKey {
             context.coordinator.lastLoadedKey = targetKey
             loadLocation(in: webView)

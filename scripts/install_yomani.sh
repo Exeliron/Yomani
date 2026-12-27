@@ -45,7 +45,7 @@ echo "→ Signing Yomani.app (identity: ${SIGN_IDENTITY})..."
 if [ -d "$APP_SRC/Contents/Frameworks" ]; then
   find "$APP_SRC/Contents/Frameworks" -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" \) -exec codesign --force --sign "$SIGN_IDENTITY" {} \;
 fi
-codesign --force --sign "$SIGN_IDENTITY" "$APP_SRC"
+codesign --force --sign "$SIGN_IDENTITY" --entitlements Resources/Yomani.entitlements "$APP_SRC"
 
 echo "→ Installing to $APP_DEST..."
 osascript -e 'tell application "Yomani" to quit' 2>/dev/null || true

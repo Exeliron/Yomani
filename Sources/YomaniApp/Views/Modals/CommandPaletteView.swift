@@ -24,7 +24,7 @@ public struct CommandPaletteView: View {
             PaletteCommand(title: "Start 5-Minute Sprint", subtitle: "Fixed 5:00 distraction-free freewrite (⇧⌘S)", icon: "timer") {
                 appState.startSprintFlow(minutes: 5)
             },
-            PaletteCommand(title: "Start Open Flow (Untimed)", subtitle: "Write endlessly — a \(appState.settings.openFlowPauseSeconds)s pause gently ends flow", icon: "wind") {
+            PaletteCommand(title: "Start Open Flow (Untimed)", subtitle: "Write endlessly — a \(appState.effectiveOpenFlowPauseSeconds)s pause gently ends flow", icon: "wind") {
                 appState.startOpenFlow()
             },
             PaletteCommand(title: "Seal Today's Page", subtitle: "Closing ritual + AI marginalia & Vault Echo", icon: "seal.fill") {
@@ -33,8 +33,8 @@ public struct CommandPaletteView: View {
             PaletteCommand(title: "Append Timestamped Moment", subtitle: "Insert ### HH:mm into today's file", icon: "clock.badge.plus") {
                 appState.appendTimestampedMoment()
             },
-            PaletteCommand(title: "Open Guided Saturday Review", subtitle: "Sunday–Saturday weekly synthesis", icon: "sparkles.rectangle.stack") {
-                appState.isSaturdayReviewPresented = true
+            PaletteCommand(title: "Open Guided \(appState.weeklyReviewWeekdayName) Review", subtitle: "7-day weekly synthesis", icon: "sparkles.rectangle.stack") {
+                appState.openWeeklyReview(anchorDay: appState.logicalToday)
             },
             PaletteCommand(title: "Browse Prompts (Index Card Spread)", subtitle: "Deal 3 stationery prompt cards on demand (⌥P)", icon: "rectangle.stack.fill") {
                 appState.isPromptBrowserPresented = true

@@ -7,6 +7,13 @@ public struct SaturdayReviewSheet: View {
     @Bindable var appState: AppState
     let palette: YomaniPalette
 
+    private static let weekdayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "EEE"
+        return f
+    }()
+
+    @State private var cachedDigest: SaturdayReviewDigest?
     @State private var biggestWin: String = ""
     @State private var hardestMoment: String = ""
     @State private var nextWeekFocus: String = ""
@@ -14,21 +21,19 @@ public struct SaturdayReviewSheet: View {
     @State private var isLoadingAI: Bool = false
     @State private var aiError: String? = nil
 
-    private var digest: SaturdayReviewDigest {
-        appState.buildSaturdayReviewDigest()
-    }
-
     public var body: some View {
-        let currentDigest = digest
+        let currentDigest = cachedDigest ?? appState.buildSaturdayReviewDigest()
+        let reviewDayName = appState.weeklyReviewWeekdayName
+        let wordGoal = appState.settings.dailyWordGoal
 
         VStack(spacing: 0) {
             // Header
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Guided Saturday Review")
+                    Text("Guided \(reviewDayName) Review")
                         .font(.system(size: 22, weight: .semibold, design: .serif))
                         .foregroundStyle(palette.primaryText)
-                    Text("Week of \(currentDigest.weekStart.isoString) – \(currentDigest.weekEnd.isoString) (Sun–Sat)")
+                    Text("Week of \(currentDigest.weekStart.isoString) – \(currentDigest.weekEnd.isoString)")
                         .font(.system(size: 12.5))
                         .foregroundStyle(palette.secondaryText)
                 }
@@ -47,7 +52,7 @@ public struct SaturdayReviewSheet: View {
                     HStack(spacing: 12) {
                         digestPill(title: "Words Written", value: currentDigest.totalWords.formatted(), tint: palette.accent)
                         digestPill(title: "Days Written", value: "\(currentDigest.daysWritten) / 7", tint: palette.warmGold)
-                        digestPill(title: "750w Days Hit", value: "\(currentDigest.goalDaysHit) / 7", tint: palette.successGreen)
+                        digestPill(title: "\(wordGoal)w Days Hit", value: "\(currentDigest.goalDaysHit) / 7", tint: palette.successGreen)
                         digestPill(
                             title: "Avg Mood",
                             value: currentDigest.averageMood.map { String(format: "%.1f / 5", $0) } ?? "—",
@@ -63,13 +68,10 @@ public struct SaturdayReviewSheet: View {
                             .foregroundStyle(palette.mutedText)
                         HStack(spacing: 8) {
                             ForEach(currentDigest.moodByDay, id: \.0) { day, score in
-                                let wf: DateFormatter = {
-                                    let f = DateFormatter(); f.dateFormat = "EEE"; return f
-                                }()
                                 VStack(spacing: 4) {
                                     Text(score.map { MoodCheckIn(score: $0).emoji } ?? "·")
                                         .font(.system(size: 18))
-                                    Text(wf.string(from: day.toDate()))
+                                    Text(Self.weekdayFormatter.string(from: day.toDate()))
                                         .font(.system(size: 10.5))
                                         .foregroundStyle(palette.mutedText)
                                 }
@@ -107,7 +109,7 @@ public struct SaturdayReviewSheet: View {
                         }
                     }
 
-                    // Week's Photos Strip
+                    // Week's Photos Strip (cached async thumbnails)
                     if !currentDigest.mediaItems.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("PHOTOS FROM THIS WEEK")
@@ -117,13 +119,10 @@ public struct SaturdayReviewSheet: View {
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 8) {
                                     ForEach(currentDigest.mediaItems) { item in
-                                        if let img = NSImage(contentsOf: item.fileURL) {
-                                            Image(nsImage: img)
-                                                .resizable()
-                                                .scaledToFill()
-                                                .frame(width: 78, height: 78)
-                                                .clipShape(RoundedRectangle(cornerRadius: 8))
-                                        }
+                                        VaultMediaThumbnailView(url: item.fileURL, maxPixelSize: 200, palette: palette)
+                                            .frame(width: 78, height: 78)
+                                            .clipped()
+                                            .clipShape(RoundedRectangle(cornerRadius: 8))
                                     }
                                 }
                             }
@@ -188,11 +187,11 @@ public struct SaturdayReviewSheet: View {
             Divider().overlay(palette.border)
 
             HStack {
-                Text("Appends cleanly as a Markdown section into Saturday's entry.")
+                Text("Appends cleanly as a Markdown section into \(currentDigest.weekEnd.isoString).")
                     .font(.caption)
                     .foregroundStyle(palette.mutedText)
                 Spacer()
-                Button("Add to Saturday's Entry") {
+                Button("Add to \(reviewDayName)'s Entry") {
                     appState.commitSaturdayReview(
                         digest: currentDigest,
                         biggestWin: biggestWin,
@@ -208,6 +207,9 @@ public struct SaturdayReviewSheet: View {
         }
         .frame(width: 680, height: 680)
         .background(palette.canvasBackground)
+        .onAppear {
+            cachedDigest = appState.buildSaturdayReviewDigest()
+        }
     }
 
     private func digestPill(title: String, value: String, tint: Color) -> some View {
@@ -244,11 +246,12 @@ public struct SaturdayReviewSheet: View {
         isLoadingAI = true
         aiError = nil
         do {
+            let provider = appState.settings.aiProvider
             aiSummary = try await BYOAIService.reflectionSummary(
                 entries: digest.entries,
                 rangeLabel: "Week of \(digest.weekStart.isoString) – \(digest.weekEnd.isoString)",
-                provider: appState.settings.aiProvider,
-                modelOverride: appState.settings.aiModelOverride
+                provider: provider,
+                modelOverride: appState.settings.modelOverride(for: provider)
             )
         } catch {
             aiError = error.localizedDescription

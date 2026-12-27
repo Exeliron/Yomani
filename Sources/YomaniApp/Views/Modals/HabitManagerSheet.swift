@@ -8,6 +8,7 @@ public struct HabitManagerSheet: View {
     @State private var draftHabits: [HabitDefinition] = []
     @State private var newTitle: String = ""
     @State private var newSchedule: HabitScheduleKind = .daily
+    @State private var newCustomWeekdays: Set<Int> = [1, 2, 3, 4, 5]
     @State private var newReminderEnabled: Bool = false
     @State private var newReminderDate: Date = Calendar.current.date(bySettingHour: 20, minute: 0, second: 0, of: Date()) ?? Date()
     @State private var newIcon: String = "checkmark.circle.fill"
@@ -15,6 +16,7 @@ public struct HabitManagerSheet: View {
 
     private let icons = ["checkmark.circle.fill", "sparkles", "figure.run", "book.fill", "drop.fill", "moon.fill", "heart.fill", "brain.head.profile"]
     private let colors = ["#4B8B6F", "#C66B3D", "#3D6B99", "#6D7BB0", "#C58C2D", "#8E5B88"]
+    private let weekdayOptions: [(Int, String)] = [(1, "Sun"), (2, "Mon"), (3, "Tue"), (4, "Wed"), (5, "Thu"), (6, "Fri"), (7, "Sat")]
 
     public var body: some View {
         VStack(spacing: 0) {
@@ -57,6 +59,51 @@ public struct HabitManagerSheet: View {
                                 }
                             }
                             .frame(width: 170)
+                        }
+
+                        if newSchedule == .customDays {
+                            HStack(spacing: 6) {
+                                ForEach(weekdayOptions, id: \.0) { dayNum, label in
+                                    let selected = newCustomWeekdays.contains(dayNum)
+                                    Button {
+                                        if selected && newCustomWeekdays.count > 1 {
+                                            newCustomWeekdays.remove(dayNum)
+                                        } else {
+                                            newCustomWeekdays.insert(dayNum)
+                                        }
+                                    } label: {
+                                        Text(label)
+                                            .font(.system(size: 11, weight: selected ? .semibold : .regular))
+                                            .padding(.horizontal, 9)
+                                            .padding(.vertical, 4)
+                                            .background(selected ? palette.accent : palette.canvasBackground)
+                                            .foregroundStyle(selected ? .white : palette.secondaryText)
+                                            .clipShape(Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+
+                        // Icon Picker Row
+                        HStack(spacing: 8) {
+                            Text("Icon:")
+                                .font(.caption)
+                                .foregroundStyle(palette.mutedText)
+                            ForEach(icons, id: \.self) { icon in
+                                Button {
+                                    newIcon = icon
+                                } label: {
+                                    Image(systemName: icon)
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(newIcon == icon ? Color(hex: newColor) : palette.mutedText)
+                                        .frame(width: 26, height: 26)
+                                        .background(newIcon == icon ? Color(hex: newColor).opacity(0.16) : palette.canvasBackground)
+                                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            Spacer()
                         }
 
                         HStack(spacing: 12) {
@@ -124,11 +171,43 @@ public struct HabitManagerSheet: View {
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                         }
                     }
+
+                    let archivedCount = draftHabits.filter(\.isArchived).count
+                    if archivedCount > 0 {
+                        DisclosureGroup("Archived Habits (\(archivedCount))") {
+                            VStack(spacing: 6) {
+                                ForEach($draftHabits) { $habit in
+                                    if habit.isArchived {
+                                        HStack(spacing: 10) {
+                                            Image(systemName: habit.iconName)
+                                                .foregroundStyle(palette.mutedText)
+                                                .frame(width: 20)
+                                            Text(habit.title)
+                                                .font(.system(size: 13))
+                                                .foregroundStyle(palette.secondaryText)
+                                            Spacer()
+                                            Button("Restore") {
+                                                habit.isArchived = false
+                                            }
+                                            .buttonStyle(.bordered)
+                                            .controlSize(.small)
+                                        }
+                                        .padding(8)
+                                        .background(palette.surfaceBackground)
+                                        .clipShape(RoundedRectangle(cornerRadius: 7))
+                                    }
+                                }
+                            }
+                            .padding(.top, 6)
+                        }
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(palette.mutedText)
+                    }
                 }
                 .padding(18)
             }
         }
-        .frame(width: 580, height: 520)
+        .frame(width: 600, height: 560)
         .background(palette.canvasBackground)
         .onAppear {
             draftHabits = appState.habits
@@ -136,12 +215,26 @@ public struct HabitManagerSheet: View {
     }
 
     private func addNewHabit() {
+        let cleanedTitle = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanedTitle.isEmpty else { return }
+
+        let existingIDs = Set(draftHabits.map { $0.id.lowercased() })
+        let baseID = HabitDefinition.slugify(cleanedTitle)
+        var uniqueID = baseID
+        var suffix = 2
+        while existingIDs.contains(uniqueID.lowercased()) {
+            uniqueID = "\(baseID)_\(suffix)"
+            suffix += 1
+        }
+
         let comps = Calendar.current.dateComponents([.hour, .minute], from: newReminderDate)
         let habit = HabitDefinition(
-            title: newTitle.trimmingCharacters(in: .whitespacesAndNewlines),
+            id: uniqueID,
+            title: cleanedTitle,
             iconName: newIcon,
             colorHex: newColor,
             scheduleKind: newSchedule,
+            customWeekdays: newSchedule == .customDays ? newCustomWeekdays.sorted() : [1, 2, 3, 4, 5, 6, 7],
             reminderHour: newReminderEnabled ? comps.hour : nil,
             reminderMinute: newReminderEnabled ? comps.minute : nil,
             sortOrder: draftHabits.count

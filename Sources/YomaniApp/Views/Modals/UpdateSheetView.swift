@@ -6,6 +6,7 @@ import YomaniCore
 public struct UpdateSheetView: View {
     @Bindable var appState: AppState
     let palette: YomaniPalette
+    @Environment(\.dismiss) private var dismiss
 
     @State private var tokenDraft: String = ""
     @State private var tokenSavedMsg: String?
@@ -24,6 +25,7 @@ public struct UpdateSheetView: View {
                 Spacer()
                 Button("Close") {
                     appState.isUpdateSheetPresented = false
+                    dismiss()
                 }
                 .disabled(appState.isInstallingUpdate)
             }
@@ -135,10 +137,10 @@ public struct UpdateSheetView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                     }
 
-                    // Optional Token DisclosureGroup (only needed if repo is ever made private again)
+                    // Optional Token DisclosureGroup (only needed for private or rate-limited repos)
                     DisclosureGroup("Optional: GitHub Token (only needed for private repos)") {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Since \(appState.settings.updateRepoSlug) is public, no token is required. Leave blank unless you switch the repository back to private.")
+                            Text("Public repositories do not require a token. Add a read-only token only if \(appState.settings.updateRepoSlug) is private or rate-limited.")
                                 .font(.system(size: 11.5))
                                 .foregroundStyle(palette.secondaryText)
                             HStack(spacing: 8) {
@@ -147,10 +149,10 @@ public struct UpdateSheetView: View {
                                 Button("Save & Check") {
                                     do {
                                         try KeychainStore.saveGitHubUpdateToken(tokenDraft)
-                                        tokenSavedMsg = tokenDraft.isEmpty ? "Token cleared." : "Saved in Keychain."
+                                        tokenSavedMsg = tokenDraft.isEmpty ? "Token cleared." : "Saved locally (user-only permissions)."
                                         Task { await appState.checkForUpdates(silent: false) }
                                     } catch {
-                                        tokenSavedMsg = "Keychain error: \(error.localizedDescription)"
+                                        tokenSavedMsg = "Could not save token: \(error.localizedDescription)"
                                     }
                                 }
                                 .buttonStyle(.bordered)

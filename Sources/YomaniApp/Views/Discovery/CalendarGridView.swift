@@ -52,7 +52,7 @@ public struct CalendarGridView: View {
                     }
                     .buttonStyle(.bordered)
                     Button("Today") {
-                        displayedMonth = Date()
+                        displayedMonth = appState.logicalToday.toDate()
                     }
                     .buttonStyle(.bordered)
                     Button {
@@ -98,8 +98,10 @@ public struct CalendarGridView: View {
             entry.day == day && (appState.selectedJournalFilterID == nil || entry.journalID == appState.selectedJournalFilterID)
         }
         let primaryEntry = dayEntries.first(where: { $0.journalID == appState.primaryJournal.id }) ?? dayEntries.first
+        let isPrimaryEntry = primaryEntry?.journalID == appState.primaryJournal.id
         let words = primaryEntry?.wordCount ?? 0
-        let progress = WordCountEngine.progress(wordCount: words, goal: appState.settings.dailyWordGoal)
+        let entryGoal = primaryEntry?.wordGoal ?? appState.settings.dailyWordGoal
+        let progress = WordCountEngine.progress(wordCount: words, goal: entryGoal)
         let isToday = day == appState.logicalToday
 
         return Button {
@@ -121,18 +123,24 @@ public struct CalendarGridView: View {
 
                 if words > 0 {
                     HStack(spacing: 5) {
-                        ZStack {
-                            Circle().stroke(palette.border, lineWidth: 2.5)
+                        if isPrimaryEntry {
+                            ZStack {
+                                Circle().stroke(palette.border, lineWidth: 2.5)
+                                Circle()
+                                    .trim(from: 0, to: progress.fraction)
+                                    .stroke(Color(hex: progress.steppingStone.accentHex), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                                    .rotationEffect(.degrees(-90))
+                            }
+                            .frame(width: 14, height: 14)
+                        } else {
                             Circle()
-                                .trim(from: 0, to: progress.fraction)
-                                .stroke(Color(hex: progress.steppingStone.accentHex), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                                .rotationEffect(.degrees(-90))
+                                .fill(palette.accent.opacity(0.75))
+                                .frame(width: 7, height: 7)
                         }
-                        .frame(width: 14, height: 14)
 
                         Text("\(words)w")
                             .font(.system(size: 10.5, weight: .medium))
-                            .foregroundStyle(progress.isComplete ? palette.successGreen : palette.secondaryText)
+                            .foregroundStyle((isPrimaryEntry && progress.isComplete) ? palette.successGreen : palette.secondaryText)
                     }
                 }
             }

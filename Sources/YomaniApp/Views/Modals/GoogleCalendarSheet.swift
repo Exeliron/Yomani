@@ -23,7 +23,7 @@ public struct GoogleCalendarSheet: View {
                     Text("Connect Google Calendar")
                         .font(.system(size: 20, weight: .semibold, design: .serif))
                         .foregroundStyle(palette.primaryText)
-                    Text("Your secret iCal link stays encrypted in your macOS Keychain — Yomani reads events directly from Google.")
+                    Text("Your secret iCal link is stored locally with user-only permissions — Yomani reads events directly from Google.")
                         .font(.caption)
                         .foregroundStyle(palette.secondaryText)
                 }

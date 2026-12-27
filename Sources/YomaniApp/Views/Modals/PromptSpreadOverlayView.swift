@@ -120,6 +120,14 @@ public struct PromptSpreadOverlayView: View {
                 .stroke(palette.border, lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.24), radius: 32, y: 14)
+        .background {
+            Button("") {
+                appState.isPromptBrowserPresented = false
+            }
+            .keyboardShortcut(.cancelAction)
+            .opacity(0)
+            .allowsHitTesting(false)
+        }
         .onAppear {
             dealSpread(animated: false, includeTomorrowOpener: true)
         }
@@ -599,22 +607,28 @@ private struct PromptIndexCardView: View {
                 Divider().overlay(palette.border.opacity(0.65))
 
                 // Card actions
-                HStack(spacing: 10) {
-                    Button(action: onToggleFavorite) {
-                        Image(systemName: isFavorite ? "star.fill" : "star")
-                            .font(.system(size: 12))
-                            .foregroundStyle(isFavorite ? palette.warmGold : palette.mutedText)
-                    }
-                    .buttonStyle(.plain)
-                    .help(isFavorite ? "Remove from Favorites" : "Save to Favorites")
+                HStack(spacing: 6) {
+                    if !isFromYesterday {
+                        Button(action: onToggleFavorite) {
+                            Image(systemName: isFavorite ? "star.fill" : "star")
+                                .font(.system(size: 12))
+                                .foregroundStyle(isFavorite ? palette.warmGold : palette.mutedText)
+                                .padding(4)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(isFavorite ? "Remove from Favorites" : "Save to Favorites")
 
-                    Button(action: onHide) {
-                        Image(systemName: "eye.slash")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(palette.mutedText)
+                        Button(action: onHide) {
+                            Image(systemName: "eye.slash")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(palette.mutedText)
+                                .padding(4)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help("Hide prompt and deal another")
                     }
-                    .buttonStyle(.plain)
-                    .help("Hide prompt and deal another")
 
                     Spacer()
 

@@ -10,6 +10,7 @@ public struct AIReflectSheet: View {
     @State private var errorMessage: String?
     @State private var deeperPrompts: [String] = []
     @State private var summaryMarkdown: String?
+    @State private var summaryGeneratedDays: Int = 7
     @State private var suggestedTitleAndTags: TitleAndTagsSuggestion?
     @State private var summaryDays: Int = 7
 
@@ -47,7 +48,7 @@ public struct AIReflectSheet: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Label("No API Key Configured", systemImage: "key.fill")
                                 .font(.headline)
-                            Text("Yomani never uses cloud AI unless you provide your own Anthropic Claude, OpenAI, or Google Gemini API key in Settings → AI (stored securely in macOS Keychain).")
+                            Text("Yomani never uses cloud AI unless you provide your own Anthropic Claude, OpenAI, or Google Gemini API key in Settings → Opt-In AI (stored locally in your user-only 0600 credentials file).")
                                 .font(.system(size: 13))
                                 .foregroundStyle(palette.secondaryText)
                         }
@@ -75,7 +76,7 @@ public struct AIReflectSheet: View {
                         HStack(spacing: 8) {
                             Image(systemName: "lock.shield")
                                 .foregroundStyle(palette.successGreen)
-                            Text("Ready to send current entry (\(entry.wordCount) words) to \(appState.settings.aiProvider.displayName) only when you click an action below.")
+                            Text("Nothing leaves your Mac until you click an action: Go Deeper & Title/Tags send this entry (\(entry.wordCount) words); Summarize sends this journal's last \(summaryDays) days to \(appState.settings.aiProvider.displayName).")
                                 .font(.system(size: 12))
                                 .foregroundStyle(palette.secondaryText)
                         }
@@ -141,7 +142,7 @@ public struct AIReflectSheet: View {
                                     .font(.system(size: 10.5, weight: .semibold))
                                     .tracking(0.7)
                                     .foregroundStyle(palette.mutedText)
-                                ForEach(deeperPrompts, id: \.self) { q in
+                                ForEach(Array(deeperPrompts.enumerated()), id: \.offset) { _, q in
                                     HStack {
                                         Text(q)
                                             .font(.system(size: 13.5, design: .serif))
@@ -178,10 +179,7 @@ public struct AIReflectSheet: View {
                                     }
                                     Spacer()
                                     Button("Apply All") {
-                                        if !suggestion.title.isEmpty {
-                                            appState.updateSelectedEntryTitle(suggestion.title)
-                                        }
-                                        for t in suggestion.tags { appState.addTag(t) }
+                                        appState.applySuggestedTitleAndTags(title: suggestion.title, tags: suggestion.tags)
                                         appState.isAIReflectPresented = false
                                     }
                                     .buttonStyle(.borderedProminent)
@@ -197,13 +195,13 @@ public struct AIReflectSheet: View {
                         if let summaryMarkdown {
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack {
-                                    Text("LAST \(summaryDays)-DAY REFLECTION SUMMARY")
+                                    Text("LAST \(summaryGeneratedDays)-DAY REFLECTION SUMMARY")
                                         .font(.system(size: 10.5, weight: .semibold))
                                         .tracking(0.7)
                                         .foregroundStyle(palette.mutedText)
                                     Spacer()
                                     Button("Append to Entry") {
-                                        appState.appendTextToSelectedEntry("## Reflection Summary (Last \(summaryDays) Days)\n\n\(summaryMarkdown)")
+                                        appState.appendTextToSelectedEntry("## Reflection Summary (Last \(summaryGeneratedDays) Days)\n\n\(summaryMarkdown)")
                                         appState.isAIReflectPresented = false
                                     }
                                     .buttonStyle(.bordered)
@@ -230,10 +228,11 @@ public struct AIReflectSheet: View {
         isLoading = true
         errorMessage = nil
         do {
+            let provider = appState.settings.aiProvider
             deeperPrompts = try await BYOAIService.goDeeperPrompts(
                 entryBody: entry.body,
-                provider: appState.settings.aiProvider,
-                modelOverride: appState.settings.aiModelOverride
+                provider: provider,
+                modelOverride: appState.settings.modelOverride(for: provider)
             )
         } catch {
             errorMessage = error.localizedDescription
@@ -245,11 +244,12 @@ public struct AIReflectSheet: View {
         isLoading = true
         errorMessage = nil
         do {
+            let provider = appState.settings.aiProvider
             suggestedTitleAndTags = try await BYOAIService.suggestTitleAndTags(
                 entryBody: entry.body,
                 existingTags: appState.allTagCounts.map(\.0),
-                provider: appState.settings.aiProvider,
-                modelOverride: appState.settings.aiModelOverride
+                provider: provider,
+                modelOverride: appState.settings.modelOverride(for: provider)
             )
         } catch {
             errorMessage = error.localizedDescription
@@ -260,16 +260,20 @@ public struct AIReflectSheet: View {
     private func runRangeSummary() async {
         isLoading = true
         errorMessage = nil
-        let cutoff = appState.logicalToday.adding(days: -(summaryDays - 1))
+        let requestedDays = summaryDays
+        let today = appState.logicalToday
+        let cutoff = today.adding(days: -(requestedDays - 1))
         let journalID = appState.selectedEntry?.journalID ?? appState.primaryJournal.id
-        let rangeEntries = appState.entries.filter { $0.journalID == journalID && $0.day >= cutoff }
+        let rangeEntries = appState.entries.filter { $0.journalID == journalID && $0.day >= cutoff && $0.day <= today }
         do {
+            let provider = appState.settings.aiProvider
             summaryMarkdown = try await BYOAIService.reflectionSummary(
                 entries: rangeEntries,
-                rangeLabel: "Last \(summaryDays) Days",
-                provider: appState.settings.aiProvider,
-                modelOverride: appState.settings.aiModelOverride
+                rangeLabel: "Last \(requestedDays) Days",
+                provider: provider,
+                modelOverride: appState.settings.modelOverride(for: provider)
             )
+            summaryGeneratedDays = requestedDays
         } catch {
             errorMessage = error.localizedDescription
         }

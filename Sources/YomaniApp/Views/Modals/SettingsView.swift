@@ -12,6 +12,7 @@ public struct SettingsView: View {
     @State private var githubTokenDraft: String = ""
     @State private var githubTokenMsg: String?
     @State private var showGoogleCalendarSheet: Bool = false
+    @State private var showUpdateSheet: Bool = false
 
     public init(appState: AppState) {
         self.appState = appState
@@ -35,7 +36,7 @@ public struct SettingsView: View {
                 .tabItem { Label("General", systemImage: "book.pages") }
 
             writingGoalAndRemindersTab
-                .tabItem { Label("750w & Habits", systemImage: "flame") }
+                .tabItem { Label("\(appState.settings.dailyWordGoal)w & Habits", systemImage: "flame") }
 
             privacyAndSecurityTab
                 .tabItem { Label("Privacy & Lock", systemImage: "lock.shield") }
@@ -61,6 +62,9 @@ public struct SettingsView: View {
         }
         .sheet(isPresented: $showGoogleCalendarSheet) {
             GoogleCalendarSheet(appState: appState, palette: palette)
+        }
+        .sheet(isPresented: $showUpdateSheet) {
+            UpdateSheetView(appState: appState, palette: palette)
         }
         .onChange(of: appState.settings) { _, _ in
             appState.persistSettings()
@@ -132,7 +136,7 @@ public struct SettingsView: View {
 
     private var writingGoalAndRemindersTab: some View {
         Form {
-            Section("750-Word Daily Goal (Primary Journal)") {
+            Section("\(appState.settings.dailyWordGoal)-Word Daily Goal (Primary Journal)") {
                 Stepper(
                     "Daily Word Goal: \(appState.settings.dailyWordGoal) words",
                     value: $appState.settings.dailyWordGoal,
@@ -151,7 +155,7 @@ public struct SettingsView: View {
                     value: $appState.settings.forgivingRestDaysPerWeek,
                     in: 0...2
                 )
-                Toggle("Play Subtle Chime When Crossing 750 Words", isOn: $appState.settings.playMilestoneChime)
+                Toggle("Play Subtle Chime When Crossing \(appState.settings.dailyWordGoal) Words", isOn: $appState.settings.playMilestoneChime)
             }
 
             Section("Flow State (Untimed Freewrite)") {
@@ -167,7 +171,7 @@ public struct SettingsView: View {
             }
 
             Section("Smart Evening Nudge Notification") {
-                Toggle("Remind me in the evening if under 750 words", isOn: $appState.settings.eveningNudgeEnabled)
+                Toggle("Remind me in the evening if under \(appState.settings.dailyWordGoal) words", isOn: $appState.settings.eveningNudgeEnabled)
                 if appState.settings.eveningNudgeEnabled {
                     HStack {
                         Picker("Hour", selection: $appState.settings.eveningNudgeHour) {
@@ -214,7 +218,7 @@ public struct SettingsView: View {
             }
 
             Section("Storage Privacy Model") {
-                Text("Your entries are stored as plain, human-readable Markdown files inside your chosen vault folder so they remain yours forever. Disk encryption is provided by macOS FileVault, and your BYO AI API keys live exclusively in macOS Keychain.")
+                Text("Your entries are stored as plain, human-readable Markdown files inside your chosen vault folder so they remain yours forever. Disk encryption is provided by macOS FileVault, and your BYO AI API keys and calendar links are stored locally in Application Support with private user-only (0600) permissions.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -224,7 +228,7 @@ public struct SettingsView: View {
 
     private var byoAITab: some View {
         Form {
-            Section("Bring-Your-Own API Key (Stored in macOS Keychain)") {
+            Section("Bring-Your-Own API Key (Stored Locally, User-Only)") {
                 Picker("AI Provider", selection: $appState.settings.aiProvider) {
                     ForEach(AIProviderKind.allCases, id: \.self) { provider in
                         Text(provider.displayName).tag(provider)
@@ -238,16 +242,19 @@ public struct SettingsView: View {
                 SecureField("Paste \(appState.settings.aiProvider.displayName) API Key…", text: $apiKeyDraft)
                 TextField(
                     "Model Override (default: \(appState.settings.aiProvider.defaultModel))",
-                    text: $appState.settings.aiModelOverride
+                    text: Binding(
+                        get: { appState.settings.modelOverride(for: appState.settings.aiProvider) },
+                        set: { appState.settings.setModelOverride($0, for: appState.settings.aiProvider) }
+                    )
                 )
 
                 HStack {
-                    Button("Save Key to Keychain") {
+                    Button("Save Key") {
                         do {
                             try KeychainStore.saveAPIKey(apiKeyDraft, for: appState.settings.aiProvider)
-                            keySavedMessage = apiKeyDraft.isEmpty ? "Key removed." : "Saved securely to macOS Keychain."
+                            keySavedMessage = apiKeyDraft.isEmpty ? "Key removed." : "Saved locally (user-only permissions)."
                         } catch {
-                            keySavedMessage = "Keychain error: \(error.localizedDescription)"
+                            keySavedMessage = "Could not save key: \(error.localizedDescription)"
                         }
                     }
                     .buttonStyle(.borderedProminent)
@@ -294,7 +301,7 @@ public struct SettingsView: View {
                 TextField("GitHub Repository (owner/repo)", text: $appState.settings.updateRepoSlug)
                 HStack {
                     Button("Check for Updates Now…") {
-                        appState.isUpdateSheetPresented = true
+                        showUpdateSheet = true
                     }
                     .buttonStyle(.borderedProminent)
                     Spacer()
@@ -306,15 +313,15 @@ public struct SettingsView: View {
                 }
             }
 
-            Section("Private Repo GitHub Token (macOS Keychain)") {
+            Section("Optional GitHub Token (Stored Locally, User-Only)") {
                 SecureField("github_pat_… (Contents: Read-only)", text: $githubTokenDraft)
                 HStack {
                     Button("Save Token") {
                         do {
                             try KeychainStore.saveGitHubUpdateToken(githubTokenDraft)
-                            githubTokenMsg = githubTokenDraft.isEmpty ? "Token removed." : "Saved securely in Keychain."
+                            githubTokenMsg = githubTokenDraft.isEmpty ? "Token removed." : "Saved locally (user-only permissions)."
                         } catch {
-                            githubTokenMsg = "Keychain error: \(error.localizedDescription)"
+                            githubTokenMsg = "Could not save token: \(error.localizedDescription)"
                         }
                     }
                     .buttonStyle(.borderedProminent)
@@ -331,7 +338,7 @@ public struct SettingsView: View {
                         Text(msg).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Text("Only needed while Exeliron/Yomani is private. Create a Fine-Grained PAT on GitHub scoped to Exeliron/Yomani with Contents: Read-only.")
+                Text("Only needed if \(appState.settings.updateRepoSlug) is private or rate-limited. Create a Fine-Grained PAT on GitHub scoped to Contents: Read-only.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

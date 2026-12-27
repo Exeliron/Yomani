@@ -37,18 +37,19 @@ public struct InsightsDashboardView: View {
                     }
                     Spacer()
                     Button {
-                        appState.isSaturdayReviewPresented = true
+                        appState.openWeeklyReview(anchorDay: appState.logicalToday)
                     } label: {
-                        Label("Saturday Review", systemImage: "sparkles.rectangle.stack")
+                        Label("\(appState.weeklyReviewWeekdayName) Review", systemImage: "sparkles.rectangle.stack")
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(palette.accent)
                 }
 
                 // 1. Key Streak & Volume KPI Row
+                let goal = appState.settings.dailyWordGoal
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
                     statCard(
-                        title: "750-Word Streak",
+                        title: "\(goal)-Word Streak",
                         value: "\(snap.streaks.currentGoalStreak)d",
                         subtitle: "Best: \(snap.streaks.longestGoalStreak)d",
                         icon: "flame.fill",
@@ -64,7 +65,7 @@ public struct InsightsDashboardView: View {
                     statCard(
                         title: "Avg Words / Day",
                         value: "\(snap.streaks.averageWordCount)",
-                        subtitle: "\(snap.streaks.totalGoalDays) full 750w days",
+                        subtitle: "\(snap.streaks.totalGoalDays) full \(goal)w days",
                         icon: "text.alignleft",
                         tint: palette.successGreen
                     )
@@ -89,13 +90,13 @@ public struct InsightsDashboardView: View {
                 // 3. Craft Marks (26 Editorial Ink Stamps)
                 craftMarksSection(snap.craftMarks)
 
-                // 4. 180-Day 750-Word Heatmap (Continuous / By Month)
+                // 4. 180-Day Word Goal Heatmap (Continuous / By Month)
                 writingHeatmapSection(snap.heatmapCells)
 
                 // 5. Habit Streaks, Visual Squares (Continuous / By Month) & Mood x Habit Correlations
                 habitsInsightsSection(snap.habitInsights, allCells: snap.heatmapCells)
 
-                // 5. Top Tags & Interactive Top Places
+                // 6. Top Tags & Interactive Top Places
                 HStack(alignment: .top, spacing: 16) {
                     if !snap.topTags.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
@@ -105,15 +106,27 @@ public struct InsightsDashboardView: View {
                                 .foregroundStyle(palette.mutedText)
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 6)], alignment: .leading, spacing: 6) {
                                 ForEach(snap.topTags, id: \.0) { tag, count in
-                                    HStack {
-                                        Text("#\(tag)").font(.system(size: 12, weight: .medium))
-                                        Spacer()
-                                        Text("\(count)").font(.caption).foregroundStyle(palette.mutedText)
+                                    Button {
+                                        appState.selectedJournalFilterID = nil
+                                        appState.searchFilter.tag = tag
+                                        appState.selectedDestination = .timeline
+                                    } label: {
+                                        HStack {
+                                            Text("#\(tag)")
+                                                .font(.system(size: 12, weight: .medium))
+                                                .foregroundStyle(palette.primaryText)
+                                            Spacer()
+                                            Text("\(count)")
+                                                .font(.caption)
+                                                .foregroundStyle(palette.mutedText)
+                                        }
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 5)
+                                        .background(palette.canvasBackground)
+                                        .clipShape(RoundedRectangle(cornerRadius: 7))
+                                        .contentShape(Rectangle())
                                     }
-                                    .padding(.horizontal, 9)
-                                    .padding(.vertical, 5)
-                                    .background(palette.canvasBackground)
-                                    .clipShape(RoundedRectangle(cornerRadius: 7))
+                                    .buttonStyle(.plain)
                                 }
                             }
                         }
@@ -347,6 +360,8 @@ public struct InsightsDashboardView: View {
     private func writingHeatmapSection(_ cells: [DailyHeatmapCell]) -> some View {
         let rows = Array(repeating: GridItem(.fixed(12), spacing: 4), count: 7)
         let buckets = groupCellsByMonth(cells)
+        let leadingBlanks = max(0, (cells.first?.day.weekday() ?? 1) - 1)
+        let sampleProgress = WordCountEngine.progress(wordCount: 0, goal: appState.settings.dailyWordGoal)
 
         return VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
@@ -365,15 +380,18 @@ public struct InsightsDashboardView: View {
 
                 HStack(spacing: 6) {
                     legendDot(palette.border, label: "0w")
-                    legendDot(Color(hex: "#D49B3B").opacity(0.55), label: "250w+")
-                    legendDot(Color(hex: "#D16A47").opacity(0.8), label: "500w+")
-                    legendDot(palette.successGreen, label: "750w+")
+                    legendDot(Color(hex: "#D49B3B").opacity(0.55), label: "\(sampleProgress.warmUpThreshold)w+")
+                    legendDot(Color(hex: "#D16A47").opacity(0.8), label: "\(sampleProgress.inFlowThreshold)w+")
+                    legendDot(palette.successGreen, label: "\(sampleProgress.goal)w+")
                 }
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
                 if writingGrouping == .continuous {
                     LazyHGrid(rows: rows, spacing: 4) {
+                        ForEach(0..<leadingBlanks, id: \.self) { _ in
+                            Color.clear.frame(width: 12, height: 12)
+                        }
                         ForEach(cells) { cell in
                             RoundedRectangle(cornerRadius: 3)
                                 .fill(heatmapColor(for: cell))
@@ -409,6 +427,7 @@ public struct InsightsDashboardView: View {
     private func habitsInsightsSection(_ insights: [HabitInsight], allCells: [DailyHeatmapCell]) -> some View {
         let rows = Array(repeating: GridItem(.fixed(11), spacing: 3.5), count: 7)
         let monthBuckets = groupCellsByMonth(allCells)
+        let leadingBlanks = max(0, (allCells.first?.day.weekday() ?? 1) - 1)
 
         return VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
@@ -480,6 +499,9 @@ public struct InsightsDashboardView: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             if habitGrouping == .continuous {
                                 LazyHGrid(rows: rows, spacing: 3.5) {
+                                    ForEach(0..<leadingBlanks, id: \.self) { _ in
+                                        Color.clear.frame(width: 11, height: 11)
+                                    }
                                     ForEach(allCells) { cell in
                                         let done = item.completedDays.contains(cell.day)
                                         let scheduled = item.habit.isScheduled(on: cell.day)
