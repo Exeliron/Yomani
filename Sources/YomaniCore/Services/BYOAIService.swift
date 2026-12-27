@@ -118,6 +118,7 @@ public enum BYOAIService {
 
         if let start = raw.firstIndex(of: "{"),
            let end = raw.lastIndex(of: "}"),
+           start <= end,
            let data = String(raw[start...end]).data(using: .utf8),
            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             let title = (obj["title"] as? String) ?? ""
@@ -282,12 +283,16 @@ public enum BYOAIService {
     }
 
     private static func callGemini(apiKey: String, model: String, system: String, user: String) async throws -> String {
-        let encodedModel = model.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? model
-        let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(encodedModel):generateContent?key=\(apiKey)")!
+        guard let encodedModel = model.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+              !encodedModel.isEmpty,
+              let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(encodedModel):generateContent") else {
+            throw BYOAIError.networkFailure("Invalid Gemini model name: \(model)")
+        }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.timeoutInterval = 45
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
 
         let payload: [String: Any] = [
             "systemInstruction": ["parts": [["text": system]]],

@@ -21,11 +21,15 @@ public enum SaturdayReviewEngine {
         let weekEntries = primaryEntries
             .filter { $0.day >= start && $0.day <= end }
             .sorted { $0.day < $1.day }
-        let byDay = Dictionary(uniqueKeysWithValues: weekEntries.map { ($0.day, $0) })
+        let byDay = Dictionary(
+            weekEntries.map { ($0.day, $0) },
+            uniquingKeysWith: { first, second in first.updatedAt >= second.updatedAt ? first : second }
+        )
+        let dedupedEntries = byDay.values.sorted { $0.day < $1.day }
 
-        let totalWords = weekEntries.reduce(0) { $0 + $1.wordCount }
-        let daysWritten = weekEntries.filter { $0.wordCount > 0 }.count
-        let goalDaysHit = weekEntries.filter { $0.wordGoalMet }.count
+        let totalWords = dedupedEntries.reduce(0) { $0 + $1.wordCount }
+        let daysWritten = dedupedEntries.filter { $0.wordCount > 0 }.count
+        let goalDaysHit = dedupedEntries.filter { $0.wordGoalMet }.count
 
         var moodByDay: [(LocalDay, Int?)] = []
         var moodScores: [Int] = []
@@ -56,7 +60,7 @@ public enum SaturdayReviewEngine {
         }
 
         var mediaItems: [EntryMediaItem] = []
-        for entry in weekEntries {
+        for entry in dedupedEntries {
             for rel in entry.referencedMediaRelativePaths {
                 if let resolved = mediaResolver(entry, rel) {
                     mediaItems.append(EntryMediaItem(
@@ -70,12 +74,12 @@ public enum SaturdayReviewEngine {
             }
         }
 
-        let starred = weekEntries.filter { $0.starred }
+        let starred = dedupedEntries.filter { $0.starred }
 
         return SaturdayReviewDigest(
             weekStart: start,
             weekEnd: end,
-            entries: weekEntries,
+            entries: dedupedEntries,
             totalWords: totalWords,
             daysWritten: daysWritten,
             goalDaysHit: goalDaysHit,
@@ -92,11 +96,13 @@ public enum SaturdayReviewEngine {
         biggestWin: String,
         hardestMoment: String,
         nextWeekFocus: String,
-        aiSummary: String? = nil
+        aiSummary: String? = nil,
+        wordGoal: Int = 750,
+        reviewTitle: String = "Saturday Review"
     ) -> String {
         var lines: [String] = []
-        lines.append("## Saturday Review (\(digest.weekStart.isoString) – \(digest.weekEnd.isoString))")
-        var stats = "**Week Snapshot:** \(digest.totalWords) words across \(digest.daysWritten)/7 days • \(digest.goalDaysHit) full 750-word days"
+        lines.append("## \(reviewTitle) (\(digest.weekStart.isoString) – \(digest.weekEnd.isoString))")
+        var stats = "**Week Snapshot:** \(digest.totalWords) words across \(digest.daysWritten)/7 days • \(digest.goalDaysHit) full \(wordGoal)-word days"
         if let avg = digest.averageMood {
             stats += String(format: " • Avg mood %.1f/5", avg)
         }

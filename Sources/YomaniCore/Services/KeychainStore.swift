@@ -12,6 +12,7 @@ public enum KeychainStore {
     private static let githubUpdateAccount = "releases-pat"
 
     private static let lock = NSLock()
+    private static nonisolated(unsafe) var checkedLegacyKeys: Set<String> = []
 
     // MARK: - Private User-Only (0600) Credential Store
 
@@ -35,26 +36,52 @@ public enum KeychainStore {
     private static func saveStoreDictionary(_ dict: [String: String]) throws {
         let url = credentialsFileURL
         let dir = url.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let fm = FileManager.default
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+
         let data = try JSONEncoder().encode(dict)
-        try data.write(to: url, options: .atomic)
-        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        let tempURL = dir.appendingPathComponent(".credentials.\(UUID().uuidString).tmp")
+        guard fm.createFile(atPath: tempURL.path, contents: data, attributes: [.posixPermissions: 0o600]) else {
+            throw NSError(
+                domain: "YomaniKeychainStore",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "Could not create private credentials file."]
+            )
+        }
+        do {
+            _ = try fm.replaceItemAt(url, withItemAt: tempURL)
+        } catch {
+            try? fm.removeItem(at: tempURL)
+            throw error
+        }
     }
 
     private static func readValue(key: String, legacyService: String, legacyAccount: String) -> String? {
         lock.lock()
         let stored = loadStoreDictionary()[key]
+        let alreadyCheckedLegacy = checkedLegacyKeys.contains(key)
         lock.unlock()
         if let stored, !stored.isEmpty {
             return stored
         }
+        if alreadyCheckedLegacy {
+            return nil
+        }
+
         // Seamless one-time migration from legacy macOS Keychain item if present
-        if let legacy = loadLegacyKeychain(service: legacyService, account: legacyAccount) {
-            lock.lock()
+        let legacy = loadLegacyKeychain(service: legacyService, account: legacyAccount)
+        lock.lock()
+        checkedLegacyKeys.insert(key)
+        if let legacy {
             var dict = loadStoreDictionary()
             dict[key] = legacy
             try? saveStoreDictionary(dict)
-            lock.unlock()
+        }
+        lock.unlock()
+
+        if let legacy {
+            deleteLegacyKeychain(service: legacyService, account: legacyAccount)
             return legacy
         }
         return nil
@@ -64,6 +91,7 @@ public enum KeychainStore {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         lock.lock()
         defer { lock.unlock() }
+        checkedLegacyKeys.insert(key)
         var dict = loadStoreDictionary()
         if trimmed.isEmpty {
             dict.removeValue(forKey: key)
@@ -73,10 +101,12 @@ public enum KeychainStore {
         }
         dict[key] = trimmed
         try saveStoreDictionary(dict)
+        deleteLegacyKeychain(service: legacyService, account: legacyAccount)
     }
 
     private static func removeValue(key: String, legacyService: String, legacyAccount: String) {
         lock.lock()
+        checkedLegacyKeys.insert(key)
         var dict = loadStoreDictionary()
         dict.removeValue(forKey: key)
         try? saveStoreDictionary(dict)

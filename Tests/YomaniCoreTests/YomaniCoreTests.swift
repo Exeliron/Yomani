@@ -475,5 +475,179 @@ final class YomaniCoreTests: XCTestCase {
         XCTAssertEqual(decoded.openFlowPauseSeconds, 15)
         XCTAssertEqual(decoded.flowStats.totalOpenFlowSessions, 0)
         XCTAssertEqual(decoded.flowStats.longestOpenFlowSeconds, 0)
+        XCTAssertEqual(decoded.modelOverride(for: .claude), "")
+    }
+
+    func testLocalDayRejectsInvalidCalendarDates() {
+        XCTAssertNil(LocalDay(isoString: "2026-02-31"))
+        XCTAssertNil(LocalDay(isoString: "2026-04-31"))
+        XCTAssertNil(LocalDay(isoString: "2026-02-29")) // 2026 is not a leap year
+        XCTAssertNotNil(LocalDay(isoString: "2024-02-29")) // 2024 is a leap year
+    }
+
+    func testFrontmatterCodecEscapesBackslashesAndPreservesMultilineExtraYAML() {
+        let day = LocalDay(year: 2026, month: 12, day: 25)
+        let original = JournalEntry(
+            day: day,
+            journalID: "personal",
+            title: #"Path C:\notes\new and "quoted""#,
+            body: "Body text.",
+            extraFrontmatter: [
+                "aliases": "  - First Alias\n  - Second Alias",
+                "single_block": "  - Only Item"
+            ],
+            relativePath: "Personal/2026/12/2026-12-25.md"
+        )
+
+        let serialized = FrontmatterCodec.serialize(original)
+        let parsed = FrontmatterCodec.parse(
+            markdown: serialized,
+            fallbackDay: day,
+            fallbackJournalID: "personal",
+            relativePath: original.relativePath
+        )
+
+        XCTAssertEqual(parsed.title, original.title)
+        XCTAssertEqual(parsed.extraFrontmatter["aliases"], "  - First Alias\n  - Second Alias")
+        XCTAssertEqual(parsed.extraFrontmatter["single_block"], "  - Only Item")
+    }
+
+    func testSaturdayReviewDigestHandlesDuplicateDayEntriesWithoutCrashing() {
+        let saturday = LocalDay(year: 2026, month: 12, day: 26)
+        let older = JournalEntry(
+            id: "dup-1",
+            day: saturday,
+            journalID: "personal",
+            body: "Older copy",
+            updatedAt: Date(timeIntervalSince1970: 1000),
+            wordCount: 200
+        )
+        let newer = JournalEntry(
+            id: "dup-2",
+            day: saturday,
+            journalID: "personal",
+            body: "Newer copy",
+            updatedAt: Date(timeIntervalSince1970: 2000),
+            wordCount: 800,
+            wordGoalMet: true
+        )
+        let digest = SaturdayReviewEngine.buildDigest(
+            reviewDay: saturday,
+            primaryEntries: [older, newer],
+            habits: [],
+            mediaResolver: { _, _ in nil }
+        )
+        XCTAssertEqual(digest.entries.count, 1)
+        XCTAssertEqual(digest.totalWords, 800)
+        XCTAssertEqual(digest.goalDaysHit, 1)
+    }
+
+    func testForgivingStreakEnforcesRollingSevenDayRestBudget() {
+        let today = LocalDay(year: 2026, month: 12, day: 27)
+        // Missing 3 days inside one 7-day span (every other day) should NOT maintain a streak with 1 rest day/week.
+        let alternating: Set<LocalDay> = [
+            today,
+            today.adding(days: -2),
+            today.adding(days: -4),
+            today.adding(days: -6)
+        ]
+        let (curAlt, _) = StreakAndInsightsEngine.computeForgivingStreak(
+            activeDays: alternating,
+            today: today,
+            restDaysPerWeek: 1
+        )
+        XCTAssertEqual(curAlt, 2) // today + day -2 (1 miss allowed), then day -3 is 2nd miss inside 7-day window -> breaks
+
+        // 1 rest day per 7 days SHOULD maintain full streak
+        let healthy: Set<LocalDay> = [
+            today,
+            today.adding(days: -1),
+            today.adding(days: -2),
+            // -3 is 1 rest day
+            today.adding(days: -4),
+            today.adding(days: -5),
+            today.adding(days: -6),
+            today.adding(days: -7)
+        ]
+        let (curHealthy, _) = StreakAndInsightsEngine.computeForgivingStreak(
+            activeDays: healthy,
+            today: today,
+            restDaysPerWeek: 1
+        )
+        XCTAssertEqual(curHealthy, 7)
+    }
+
+    func testGoogleCalendarIgnoresVALARMAndSupportsMultiDayAndMonthlyByDay() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Jerusalem")!
+
+        let ics = """
+        BEGIN:VCALENDAR
+        VERSION:2.0
+        BEGIN:VEVENT
+        UID:alarm-test
+        DTSTART;TZID=Asia/Jerusalem:20261222T090000
+        SUMMARY:Real Meeting Title
+        BEGIN:VALARM
+        ACTION:DISPLAY
+        SUMMARY:Alarm Notification
+        TRIGGER:-PT10M
+        END:VALARM
+        END:VEVENT
+        BEGIN:VEVENT
+        UID:multiday-trip
+        DTSTART;VALUE=DATE:20261221
+        DTEND;VALUE=DATE:20261224
+        SUMMARY:Winter Trip
+        END:VEVENT
+        BEGIN:VEVENT
+        UID:monthly-byday
+        DTSTART;TZID=Asia/Jerusalem:20261013T110000
+        RRULE:FREQ=MONTHLY;BYDAY=2TU
+        SUMMARY:Second Tuesday Sync
+        END:VEVENT
+        END:VCALENDAR
+        """
+
+        // Dec 22, 2026: should keep Real Meeting Title (not VALARM summary) AND include Winter Trip day 2
+        let dec22 = GoogleCalendarService.events(fromICS: ics, on: LocalDay(year: 2026, month: 12, day: 22), calendar: cal)
+        XCTAssertTrue(dec22.contains { $0.title == "Real Meeting Title" })
+        XCTAssertFalse(dec22.contains { $0.title == "Alarm Notification" })
+        XCTAssertTrue(dec22.contains { $0.title == "Winter Trip" })
+
+        // Dec 24 is exclusive DTEND -> Winter Trip should NOT appear
+        let dec24 = GoogleCalendarService.events(fromICS: ics, on: LocalDay(year: 2026, month: 12, day: 24), calendar: cal)
+        XCTAssertFalse(dec24.contains { $0.title == "Winter Trip" })
+
+        // 2nd Tuesday of Dec 2026 is Dec 8, 2026
+        let dec8 = GoogleCalendarService.events(fromICS: ics, on: LocalDay(year: 2026, month: 12, day: 8), calendar: cal)
+        XCTAssertTrue(dec8.contains { $0.title == "Second Tuesday Sync" })
+    }
+
+    func testSQLiteFTS5HandlesContractionsAndPunctuation() throws {
+        let tempDB = FileManager.default.temporaryDirectory
+            .appendingPathComponent("yomani_fts_punct_\(UUID().uuidString).sqlite")
+        defer { try? FileManager.default.removeItem(at: tempDB) }
+
+        let store = try SQLiteIndexStore(databaseURL: tempDB)
+        let entry = JournalEntry(
+            day: LocalDay(year: 2026, month: 12, day: 21),
+            journalID: "personal",
+            title: "Notes",
+            body: "I don't want to rush through quiet mornings."
+        )
+        store.upsert(entry)
+        XCTAssertEqual(store.search(query: "don't").count, 1)
+        XCTAssertEqual(store.search(query: "quiet - mornings").count, 1)
+        XCTAssertEqual(store.search(query: "---").count, 0)
+    }
+
+    func testPerProviderAIModelOverridesRemainIsolated() {
+        var settings = AppSettings()
+        settings.setModelOverride("claude-custom", for: .claude)
+        settings.setModelOverride("gpt-custom", for: .openAI)
+        XCTAssertEqual(settings.modelOverride(for: .claude), "claude-custom")
+        XCTAssertEqual(settings.modelOverride(for: .openAI), "gpt-custom")
+        XCTAssertEqual(settings.modelOverride(for: .gemini), "")
     }
 }

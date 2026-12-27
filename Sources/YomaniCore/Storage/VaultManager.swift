@@ -1,4 +1,5 @@
 import Foundation
+import CoreServices
 
 public enum VaultError: Error, LocalizedError, Sendable {
     case noVaultSelected
@@ -24,8 +25,8 @@ public final class VaultManager: @unchecked Sendable {
 
     public private(set) var vaultURL: URL?
     private var isAccessingSecurityScopedResource = false
-    private var directoryWatcher: DispatchSourceFileSystemObject?
-    private var watchedFileDescriptor: Int32 = -1
+    private var eventStream: FSEventStreamRef?
+    private var onWatchChange: (@Sendable () -> Void)?
     private let watcherQueue = DispatchQueue(label: "com.yomani.vaultWatcher", qos: .utility)
 
     public init() {}
@@ -40,6 +41,9 @@ public final class VaultManager: @unchecked Sendable {
     public func setVaultURL(_ url: URL, persistBookmark: Bool = true) throws {
         stopWatching()
         stopAccessingVault()
+
+        self.vaultURL = url
+        self.isAccessingSecurityScopedResource = url.startAccessingSecurityScopedResource()
 
         if persistBookmark {
             UserDefaults.standard.set(url.path, forKey: Self.pathFallbackDefaultsKey)
@@ -58,8 +62,6 @@ public final class VaultManager: @unchecked Sendable {
             }
         }
 
-        self.vaultURL = url
-        self.isAccessingSecurityScopedResource = url.startAccessingSecurityScopedResource()
         try ensureVaultStructure()
     }
 
@@ -244,10 +246,14 @@ public final class VaultManager: @unchecked Sendable {
             return JournalTemplate.starterTemplates
         }
 
+        let starterByID = Dictionary(uniqueKeysWithValues: JournalTemplate.starterTemplates.map { ($0.id, $0) })
         return files.compactMap { file -> JournalTemplate? in
             guard let data = try? coordinatedRead(at: file),
                   let content = String(data: data, encoding: .utf8) else { return nil }
             let id = file.deletingPathExtension().lastPathComponent
+            if let starter = starterByID[id] {
+                return JournalTemplate(id: id, name: starter.name, iconName: starter.iconName, body: content)
+            }
             let name = id.replacingOccurrences(of: "_", with: " ").capitalized
             return JournalTemplate(id: id, name: name, body: content)
         }.sorted { $0.name < $1.name }
@@ -299,7 +305,10 @@ public final class VaultManager: @unchecked Sendable {
         let markdown = String(data: data, encoding: .utf8) ?? ""
         let fileName = fileURL.deletingPathExtension().lastPathComponent
         let day = LocalDay(isoString: fileName) ?? LocalDay(date: Date())
-        let rel = fileURL.path.replacingOccurrences(of: root.path + "/", with: "")
+        let stdRoot = root.standardizedFileURL.path
+        let stdFile = fileURL.standardizedFileURL.path
+        let prefix = stdRoot.hasSuffix("/") ? stdRoot : stdRoot + "/"
+        let rel = stdFile.hasPrefix(prefix) ? String(stdFile.dropFirst(prefix.count)) : fileURL.lastPathComponent
         return FrontmatterCodec.parse(
             markdown: markdown,
             fallbackDay: day,
@@ -309,7 +318,8 @@ public final class VaultManager: @unchecked Sendable {
         )
     }
 
-    /// Scans all journal folders inside the vault and parses every daily Markdown file.
+    /// Scans all journal folders inside the vault and parses every daily Markdown file,
+    /// including triggering downloads for evicted iCloud `.icloud` placeholder files.
     public func scanAllEntries(journals: [JournalDefinition], defaultWordGoal: Int = 750) -> [JournalEntry] {
         guard let root = vaultURL else { return [] }
         let fm = FileManager.default
@@ -321,12 +331,21 @@ public final class VaultManager: @unchecked Sendable {
                   let enumerator = fm.enumerator(
                       at: journalRoot,
                       includingPropertiesForKeys: [.isRegularFileKey, .contentModificationDateKey],
-                      options: [.skipsHiddenFiles]
+                      options: []
                   ) else {
                 continue
             }
 
             while let next = enumerator.nextObject() as? URL {
+                let name = next.lastPathComponent
+                // Evicted iCloud Drive placeholders appear as `.2026-12-27.md.icloud`.
+                if name.hasPrefix(".") && name.lowercased().hasSuffix(".md.icloud") {
+                    try? fm.startDownloadingUbiquitousItem(at: next)
+                    continue
+                }
+                if name.hasPrefix(".") {
+                    continue
+                }
                 guard next.pathExtension.lowercased() == "md" else { continue }
                 if let entry = try? loadEntry(at: next, journal: journal, defaultWordGoal: defaultWordGoal) {
                     results.append(entry)
@@ -391,44 +410,78 @@ public final class VaultManager: @unchecked Sendable {
 
     public func resolveMediaURL(relativePath: String, fromEntryRelativePath entryPath: String) -> URL? {
         guard let root = vaultURL else { return nil }
+        let stdRoot = root.standardizedFileURL.path
+        let rootPrefix = stdRoot.hasSuffix("/") ? stdRoot : stdRoot + "/"
+
         let entryDir = root.appendingPathComponent(entryPath).deletingLastPathComponent()
         let resolved = entryDir.appendingPathComponent(relativePath).standardizedFileURL
-        if FileManager.default.fileExists(atPath: resolved.path) {
+        if resolved.path.hasPrefix(rootPrefix), FileManager.default.fileExists(atPath: resolved.path) {
             return resolved
         }
-        // Also try vault-root relative fallback (`media/YYYY/MM/...`).
-        let cleaned = relativePath.replacingOccurrences(of: "../../../", with: "")
+        // Also try vault-root relative fallback (`media/YYYY/MM/...`) while blocking path traversal outside the vault.
+        let cleaned = relativePath
+            .components(separatedBy: "/")
+            .filter { $0 != ".." && !$0.isEmpty }
+            .joined(separator: "/")
         let direct = root.appendingPathComponent(cleaned).standardizedFileURL
-        return FileManager.default.fileExists(atPath: direct.path) ? direct : nil
+        if direct.path.hasPrefix(rootPrefix), FileManager.default.fileExists(atPath: direct.path) {
+            return direct
+        }
+        return nil
     }
 
-    // MARK: - Live External Watcher (iCloud Drive / Google Drive / External Editors)
+    // MARK: - Live Recursive External Watcher (FSEvents for iCloud Drive / Google Drive / External Editors)
 
     public func startWatching(onChange: @escaping @Sendable () -> Void) {
         stopWatching()
         guard let root = vaultURL else { return }
-        watchedFileDescriptor = open(root.path, O_EVTONLY)
-        guard watchedFileDescriptor >= 0 else { return }
+        onWatchChange = onChange
 
-        let source = DispatchSource.makeFileSystemObjectSource(
-            fileDescriptor: watchedFileDescriptor,
-            eventMask: [.write, .rename, .delete, .extend],
-            queue: watcherQueue
+        var context = FSEventStreamContext(
+            version: 0,
+            info: Unmanaged.passUnretained(self).toOpaque(),
+            retain: nil,
+            release: nil,
+            copyDescription: nil
         )
-        source.setEventHandler {
-            onChange()
+        let pathsToWatch = [root.path] as CFArray
+        let flags = FSEventStreamCreateFlags(
+            kFSEventStreamCreateFlagUseCFTypes |
+            kFSEventStreamCreateFlagFileEvents |
+            kFSEventStreamCreateFlagNoDefer
+        )
+
+        let callback: FSEventStreamCallback = { _, clientCallBackInfo, _, _, _, _ in
+            guard let info = clientCallBackInfo else { return }
+            let manager = Unmanaged<VaultManager>.fromOpaque(info).takeUnretainedValue()
+            manager.onWatchChange?()
         }
-        source.setCancelHandler { [fd = watchedFileDescriptor] in
-            if fd >= 0 { close(fd) }
+
+        guard let stream = FSEventStreamCreate(
+            kCFAllocatorDefault,
+            callback,
+            &context,
+            pathsToWatch,
+            FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
+            0.6,
+            flags
+        ) else {
+            return
         }
-        directoryWatcher = source
-        source.resume()
+
+        FSEventStreamSetDispatchQueue(stream, watcherQueue)
+        FSEventStreamStart(stream)
+        eventStream = stream
     }
 
     public func stopWatching() {
-        directoryWatcher?.cancel()
-        directoryWatcher = nil
-        watchedFileDescriptor = -1
+        if let stream = eventStream {
+            FSEventStreamStop(stream)
+            FSEventStreamInvalidate(stream)
+            FSEventStreamRelease(stream)
+            eventStream = nil
+        }
+        onWatchChange = nil
     }
 
     // MARK: - NSFileCoordinator Atomic I/O

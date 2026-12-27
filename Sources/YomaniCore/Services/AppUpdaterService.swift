@@ -50,7 +50,7 @@ public enum AppUpdateError: Error, LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .authRequiredForPrivateRepo:
-            return "Exeliron/Yomani is a private repository. Paste a read-only GitHub Personal Access Token (Contents: Read-only) in Settings → Updates so Yomani can check and download releases."
+            return "GitHub rejected access to releases. If the repository is private or rate-limited, paste a read-only GitHub Personal Access Token (Contents: Read-only) in Settings → Updates."
         case .noReleasePublished:
             return "No GitHub Release has been published yet."
         case .missingMacOSAsset:
@@ -99,12 +99,24 @@ public enum AppUpdaterService {
         }
     }
 
+    public static func isValidRepoSlug(_ slug: String) -> Bool {
+        let trimmed = slug.trimmingCharacters(in: .whitespacesAndNewlines)
+        let parts = trimmed.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { return false }
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "._-"))
+        return parts.allSatisfy { part in
+            part.unicodeScalars.allSatisfy { allowed.contains($0) }
+        }
+    }
+
     public static func checkLatestRelease(
         repoSlug: String = "Exeliron/Yomani",
         token: String? = KeychainStore.loadGitHubUpdateToken()
     ) async throws -> AppReleaseInfo {
-        guard let url = URL(string: "https://api.github.com/repos/\(repoSlug)/releases/latest") else {
-            throw AppUpdateError.networkFailure("Invalid repository slug \(repoSlug)")
+        let cleanSlug = repoSlug.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard isValidRepoSlug(cleanSlug),
+              let url = URL(string: "https://api.github.com/repos/\(cleanSlug)/releases/latest") else {
+            throw AppUpdateError.networkFailure("Invalid repository slug '\(repoSlug)'. Expected format: owner/repo.")
         }
         var request = URLRequest(url: url)
         request.timeoutInterval = 15
@@ -290,12 +302,16 @@ public enum AppUpdaterService {
         TARGET_APP="\(shellEscape(destinationAppURL.path))"
         BACKUP_APP="${TARGET_APP}.yomani-backup"
 
-        for i in $(seq 1 60); do
+        for i in $(seq 1 130); do
           if ! kill -0 "$OLD_PID" 2>/dev/null; then
             break
           fi
           sleep 0.15
         done
+
+        if kill -0 "$OLD_PID" 2>/dev/null; then
+          exit 1
+        fi
 
         rm -rf "$BACKUP_APP"
         if [ -d "$TARGET_APP" ]; then

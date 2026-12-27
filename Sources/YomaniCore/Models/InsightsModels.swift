@@ -239,6 +239,8 @@ public struct FlowStats: Codable, Hashable, Sendable {
     public var bestSprint5MinWords: Int = 0
     public var unfilteredSessionsCount: Int = 0
     public var revisitedOnThisDayDates: [String] = []
+    /// Persists earned Craft Mark IDs -> unlocked ISO date so edits or new habits never revoke unlocked marks.
+    public var unlockedCraftMarkDates: [String: String] = [:]
 
     public init() {}
 
@@ -253,6 +255,7 @@ public struct FlowStats: Codable, Hashable, Sendable {
         self.bestSprint5MinWords = try c.decodeIfPresent(Int.self, forKey: .bestSprint5MinWords) ?? 0
         self.unfilteredSessionsCount = try c.decodeIfPresent(Int.self, forKey: .unfilteredSessionsCount) ?? 0
         self.revisitedOnThisDayDates = try c.decodeIfPresent([String].self, forKey: .revisitedOnThisDayDates) ?? []
+        self.unlockedCraftMarkDates = try c.decodeIfPresent([String: String].self, forKey: .unlockedCraftMarkDates) ?? [:]
     }
 }
 
@@ -354,7 +357,13 @@ public struct InsightsSnapshot: Hashable, Sendable {
         lhs.boundVolumes == rhs.boundVolumes &&
         lhs.craftMarks == rhs.craftMarks &&
         lhs.habitInsights == rhs.habitInsights &&
-        lhs.heatmapCells == rhs.heatmapCells
+        lhs.heatmapCells == rhs.heatmapCells &&
+        lhs.moodSeries.count == rhs.moodSeries.count &&
+        zip(lhs.moodSeries, rhs.moodSeries).allSatisfy { $0.0 == $1.0 && $0.1 == $1.1 } &&
+        lhs.topTags.count == rhs.topTags.count &&
+        zip(lhs.topTags, rhs.topTags).allSatisfy { $0.0 == $1.0 && $0.1 == $1.1 } &&
+        lhs.topLocations.count == rhs.topLocations.count &&
+        zip(lhs.topLocations, rhs.topLocations).allSatisfy { $0.0 == $1.0 && $0.1 == $1.1 }
     }
 
     public func hash(into hasher: inout Hasher) {
@@ -364,6 +373,18 @@ public struct InsightsSnapshot: Hashable, Sendable {
         hasher.combine(craftMarks)
         hasher.combine(habitInsights)
         hasher.combine(heatmapCells)
+        for (day, score) in moodSeries {
+            hasher.combine(day)
+            hasher.combine(score)
+        }
+        for (tag, count) in topTags {
+            hasher.combine(tag)
+            hasher.combine(count)
+        }
+        for (loc, count) in topLocations {
+            hasher.combine(loc)
+            hasher.combine(count)
+        }
     }
 }
 
@@ -384,15 +405,24 @@ public struct SaturdayReviewDigest: Hashable, Sendable {
     public static func == (lhs: SaturdayReviewDigest, rhs: SaturdayReviewDigest) -> Bool {
         lhs.weekStart == rhs.weekStart &&
         lhs.weekEnd == rhs.weekEnd &&
+        lhs.entries == rhs.entries &&
         lhs.totalWords == rhs.totalWords &&
         lhs.daysWritten == rhs.daysWritten &&
-        lhs.goalDaysHit == rhs.goalDaysHit
+        lhs.goalDaysHit == rhs.goalDaysHit &&
+        lhs.averageMood == rhs.averageMood &&
+        lhs.mediaItems == rhs.mediaItems &&
+        lhs.starredHighlights == rhs.starredHighlights
     }
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(weekStart)
         hasher.combine(weekEnd)
+        hasher.combine(entries)
         hasher.combine(totalWords)
         hasher.combine(daysWritten)
+        hasher.combine(goalDaysHit)
+        hasher.combine(averageMood)
+        hasher.combine(mediaItems)
+        hasher.combine(starredHighlights)
     }
 }

@@ -117,7 +117,14 @@ public enum FrontmatterCodec {
 
         for key in entry.extraFrontmatter.keys.sorted() {
             if let val = entry.extraFrontmatter[key] {
-                lines.append("\(key): \(val)")
+                if val.contains("\n") || val.hasPrefix("  ") || val.hasPrefix("\t") {
+                    lines.append("\(key):")
+                    for subLine in val.components(separatedBy: "\n") {
+                        lines.append(subLine)
+                    }
+                } else {
+                    lines.append("\(key): \(val)")
+                }
             }
         }
 
@@ -152,7 +159,12 @@ public enum FrontmatterCodec {
             return entry
         }
 
+        let knownSections: Set<String> = [
+            "tags", "mood", "habits", "habit_values", "properties",
+            "location", "weather", "music", "prompt_used"
+        ]
         var currentSection: String?
+        var unknownSectionLines: [String: [String]] = [:]
         var moodScore: Int?
         var moodLabels: [String] = []
         var locName: String?
@@ -176,6 +188,10 @@ public enum FrontmatterCodec {
             let trimmed = rawLine.trimmingCharacters(in: .whitespaces)
 
             if isIndented, let section = currentSection {
+                if !knownSections.contains(section) {
+                    unknownSectionLines[section, default: []].append(rawLine)
+                    continue
+                }
                 if section == "tags" && trimmed.hasPrefix("- ") {
                     let tagVal = unquote(String(trimmed.dropFirst(2)))
                     if !tagVal.isEmpty { entry.tags.append(tagVal) }
@@ -217,6 +233,9 @@ public enum FrontmatterCodec {
             guard let (key, value) = splitKeyValue(trimmed) else { continue }
             if value.isEmpty {
                 currentSection = key
+                if !knownSections.contains(key), unknownSectionLines[key] == nil {
+                    unknownSectionLines[key] = []
+                }
                 continue
             }
 
@@ -259,6 +278,10 @@ public enum FrontmatterCodec {
             default:
                 entry.extraFrontmatter[key] = value
             }
+        }
+
+        for (sectionKey, sectionLines) in unknownSectionLines where !sectionLines.isEmpty {
+            entry.extraFrontmatter[sectionKey] = sectionLines.joined(separator: "\n")
         }
 
         if let score = moodScore {
@@ -324,13 +347,40 @@ public enum FrontmatterCodec {
 
     private static func unquote(_ raw: String) -> String {
         var s = raw.trimmingCharacters(in: .whitespaces)
-        if (s.hasPrefix("\"") && s.hasSuffix("\"")) || (s.hasPrefix("'") && s.hasSuffix("'")) {
+        let isDoubleQuoted = s.count >= 2 && s.hasPrefix("\"") && s.hasSuffix("\"")
+        let isSingleQuoted = s.count >= 2 && s.hasPrefix("'") && s.hasSuffix("'")
+        if isDoubleQuoted || isSingleQuoted {
             s = String(s.dropFirst().dropLast())
         }
-        return s
-            .replacingOccurrences(of: "\\n", with: "\n")
-            .replacingOccurrences(of: "\\\"", with: "\"")
-            .replacingOccurrences(of: "\\\\", with: "\\")
+        if isSingleQuoted {
+            return s.replacingOccurrences(of: "''", with: "'")
+        }
+        var result = ""
+        result.reserveCapacity(s.count)
+        var idx = s.startIndex
+        while idx < s.endIndex {
+            let ch = s[idx]
+            if ch == "\\" {
+                let next = s.index(after: idx)
+                if next < s.endIndex {
+                    switch s[next] {
+                    case "n": result.append("\n")
+                    case "r": result.append("\r")
+                    case "t": result.append("\t")
+                    case "\"": result.append("\"")
+                    case "\\": result.append("\\")
+                    default:
+                        result.append("\\")
+                        result.append(s[next])
+                    }
+                    idx = s.index(after: next)
+                    continue
+                }
+            }
+            result.append(ch)
+            idx = s.index(after: idx)
+        }
+        return result
     }
 
     private static func parseInlineArray(_ raw: String) -> [String] {
@@ -340,7 +390,41 @@ public enum FrontmatterCodec {
         }
         let inner = String(trimmed.dropFirst().dropLast())
         if inner.trimmingCharacters(in: .whitespaces).isEmpty { return [] }
-        return inner.split(separator: ",").map { unquote(String($0)) }.filter { !$0.isEmpty }
+
+        var items: [String] = []
+        var current = ""
+        var inDoubleQuotes = false
+        var inSingleQuotes = false
+        var escaped = false
+
+        for ch in inner {
+            if escaped {
+                current.append(ch)
+                escaped = false
+                continue
+            }
+            if ch == "\\" && inDoubleQuotes {
+                current.append(ch)
+                escaped = true
+                continue
+            }
+            if ch == "\"" && !inSingleQuotes {
+                inDoubleQuotes.toggle()
+                current.append(ch)
+            } else if ch == "'" && !inDoubleQuotes {
+                inSingleQuotes.toggle()
+                current.append(ch)
+            } else if ch == "," && !inDoubleQuotes && !inSingleQuotes {
+                let val = unquote(current)
+                if !val.isEmpty { items.append(val) }
+                current = ""
+            } else {
+                current.append(ch)
+            }
+        }
+        let lastVal = unquote(current)
+        if !lastVal.isEmpty { items.append(lastVal) }
+        return items
     }
 
     private static func parseBool(_ raw: String) -> Bool {

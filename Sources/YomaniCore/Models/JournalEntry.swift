@@ -25,8 +25,9 @@ public struct LocalDay: Codable, Hashable, Comparable, Sendable, CustomStringCon
         cutoffHour: Int = 3,
         calendar: Calendar = .current
     ) -> LocalDay {
+        let clampedCutoff = min(max(cutoffHour, 0), 23)
         let hour = calendar.component(.hour, from: now)
-        if cutoffHour > 0 && hour < cutoffHour,
+        if clampedCutoff > 0 && hour < clampedCutoff,
            let yesterday = calendar.date(byAdding: .day, value: -1, to: now) {
             return LocalDay(date: yesterday, calendar: calendar)
         }
@@ -62,8 +63,17 @@ public struct LocalDay: Codable, Hashable, Comparable, Sendable, CustomStringCon
               let y = Int(parts[0]),
               let m = Int(parts[1]),
               let d = Int(parts[2]),
+              (1...9999).contains(y),
               (1...12).contains(m),
               (1...31).contains(d) else {
+            return nil
+        }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        let comps = DateComponents(year: y, month: m, day: d, hour: 12)
+        guard let date = cal.date(from: comps) else { return nil }
+        let verified = cal.dateComponents([.year, .month, .day], from: date)
+        guard verified.year == y && verified.month == m && verified.day == d else {
             return nil
         }
         self.year = y

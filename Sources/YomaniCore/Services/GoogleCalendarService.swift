@@ -55,12 +55,14 @@ public actor GoogleCalendarService {
 
     private struct ParsedVEvent: Sendable {
         let uid: String
+        let recurrenceID: Date?
         let summary: String
         let location: String?
         let startDate: Date
+        let endDate: Date?
         let isAllDay: Bool
         let rrule: String?
-        let exdates: Set<LocalDay>
+        let exdates: [Date]
     }
 
     private var cache: [String: CachedFeed] = [:]
@@ -116,19 +118,15 @@ public actor GoogleCalendarService {
                 continue
             }
 
-            for ev in parsedEvents {
-                if let occurrenceDate = Self.occurrenceDate(of: ev, on: day, calendar: calendar) {
-                    results.append(GoogleCalendarEvent(
-                        id: "\(feed.id)::\(ev.uid)::\(day.isoString)",
-                        calendarName: feed.name,
-                        colorHex: feed.colorHex,
-                        title: ev.summary,
-                        location: ev.location,
-                        startDate: occurrenceDate,
-                        isAllDay: ev.isAllDay
-                    ))
-                }
-            }
+            let feedEvents = Self.matchingEvents(
+                from: parsedEvents,
+                on: day,
+                idPrefix: "\(feed.id)::",
+                calendarName: feed.name,
+                colorHex: feed.colorHex,
+                calendar: calendar
+            )
+            results.append(contentsOf: feedEvents)
         }
 
         return results.sorted { lhs, rhs in
@@ -146,18 +144,58 @@ public actor GoogleCalendarService {
         calendar: Calendar = .current
     ) -> [GoogleCalendarEvent] {
         let parsed = parseICS(icsText)
-        return parsed.compactMap { ev -> GoogleCalendarEvent? in
-            guard let occ = occurrenceDate(of: ev, on: day, calendar: calendar) else { return nil }
-            return GoogleCalendarEvent(
-                id: "\(ev.uid)::\(day.isoString)",
+        return matchingEvents(
+            from: parsed,
+            on: day,
+            idPrefix: "",
+            calendarName: calendarName,
+            colorHex: colorHex,
+            calendar: calendar
+        )
+    }
+
+    private static func matchingEvents(
+        from parsedEvents: [ParsedVEvent],
+        on day: LocalDay,
+        idPrefix: String,
+        calendarName: String,
+        colorHex: String,
+        calendar: Calendar
+    ) -> [GoogleCalendarEvent] {
+        // Track rescheduled instances (RECURRENCE-ID) so parent RRULE doesn't duplicate that day's occurrence.
+        var overriddenByUID: [String: Set<LocalDay>] = [:]
+        for ev in parsedEvents {
+            if let recID = ev.recurrenceID {
+                overriddenByUID[ev.uid, default: []].insert(LocalDay(date: recID, calendar: calendar))
+            }
+        }
+
+        var seenIDs: Set<String> = []
+        var matches: [GoogleCalendarEvent] = []
+        for (idx, ev) in parsedEvents.enumerated() {
+            if ev.recurrenceID == nil,
+               let overrides = overriddenByUID[ev.uid],
+               overrides.contains(day) {
+                continue
+            }
+            guard let occ = occurrenceDate(of: ev, on: day, calendar: calendar) else { continue }
+            var eventID = "\(idPrefix)\(ev.uid)::\(day.isoString)"
+            if seenIDs.contains(eventID) {
+                eventID += "::\(idx)"
+            }
+            seenIDs.insert(eventID)
+            matches.append(GoogleCalendarEvent(
+                id: eventID,
                 calendarName: calendarName,
                 colorHex: colorHex,
                 title: ev.summary,
                 location: ev.location,
                 startDate: occ,
                 isAllDay: ev.isAllDay
-            )
-        }.sorted { lhs, rhs in
+            ))
+        }
+
+        return matches.sorted { lhs, rhs in
             if lhs.isAllDay != rhs.isAllDay { return lhs.isAllDay }
             return lhs.startDate < rhs.startDate
         }
@@ -201,44 +239,67 @@ public actor GoogleCalendarService {
         var events: [ParsedVEvent] = []
 
         var inEvent = false
+        var nestedDepth = 0
         var uid = ""
+        var recurrenceID: Date?
         var summary = ""
         var location: String?
         var startDate: Date?
+        var endDate: Date?
         var isAllDay = false
         var rrule: String?
-        var exdates: Set<LocalDay> = []
+        var exdates: [Date] = []
         var status = ""
 
         for line in lines {
-            if line == "BEGIN:VEVENT" {
+            let trimmedUpper = line.trimmingCharacters(in: .whitespaces).uppercased()
+            if trimmedUpper == "BEGIN:VEVENT" {
                 inEvent = true
+                nestedDepth = 0
                 uid = UUID().uuidString
+                recurrenceID = nil
                 summary = ""
                 location = nil
                 startDate = nil
+                endDate = nil
                 isAllDay = false
                 rrule = nil
                 exdates = []
                 status = ""
                 continue
             }
-            if line == "END:VEVENT" {
+            if trimmedUpper == "END:VEVENT" {
                 if inEvent, status != "CANCELLED", let start = startDate, !summary.isEmpty {
                     events.append(ParsedVEvent(
                         uid: uid,
+                        recurrenceID: recurrenceID,
                         summary: summary,
                         location: location,
                         startDate: start,
+                        endDate: endDate,
                         isAllDay: isAllDay,
                         rrule: rrule,
                         exdates: exdates
                     ))
                 }
                 inEvent = false
+                nestedDepth = 0
                 continue
             }
-            guard inEvent, let colonIdx = line.firstIndex(of: ":") else { continue }
+            guard inEvent else { continue }
+
+            // Ignore nested sub-components such as BEGIN:VALARM ... END:VALARM so their SUMMARY/DESCRIPTION never overwrite VEVENT properties.
+            if trimmedUpper.hasPrefix("BEGIN:") {
+                nestedDepth += 1
+                continue
+            }
+            if trimmedUpper.hasPrefix("END:") {
+                nestedDepth = max(0, nestedDepth - 1)
+                continue
+            }
+            guard nestedDepth == 0 else { continue }
+
+            guard let colonIdx = line.firstIndex(of: ":") else { continue }
             let propPart = String(line[..<colonIdx])
             let valuePart = String(line[line.index(after: colonIdx)...])
             let propSegments = propPart.split(separator: ";").map(String.init)
@@ -248,6 +309,9 @@ public actor GoogleCalendarService {
             switch propName {
             case "UID":
                 uid = valuePart
+            case "RECURRENCE-ID":
+                let (d, _) = parseICSDate(valuePart, params: Array(params))
+                recurrenceID = d
             case "SUMMARY":
                 summary = unescapeICS(valuePart)
             case "LOCATION":
@@ -261,11 +325,14 @@ public actor GoogleCalendarService {
                 let (parsedDate, allDay) = parseICSDate(valuePart, params: Array(params))
                 startDate = parsedDate
                 isAllDay = allDay
+            case "DTEND":
+                let (parsedDate, _) = parseICSDate(valuePart, params: Array(params))
+                endDate = parsedDate
             case "EXDATE":
                 for token in valuePart.split(separator: ",") {
                     let (d, _) = parseICSDate(String(token), params: Array(params))
                     if let d {
-                        exdates.insert(LocalDay(date: d))
+                        exdates.append(d)
                     }
                 }
             default:
@@ -310,13 +377,31 @@ public actor GoogleCalendarService {
         }
     }
 
-    /// Determines whether `ev` occurs on `targetDay` (supporting single events and RRULE recurrence).
+    /// Determines whether `ev` occurs on `targetDay` (supporting single, multi-day, and RRULE recurring events).
     private static func occurrenceDate(of ev: ParsedVEvent, on targetDay: LocalDay, calendar: Calendar) -> Date? {
-        if ev.exdates.contains(targetDay) { return nil }
+        let exdateDays = Set(ev.exdates.map { LocalDay(date: $0, calendar: calendar) })
+        if exdateDays.contains(targetDay) { return nil }
+
         let startDay = LocalDay(date: ev.startDate, calendar: calendar)
         if targetDay == startDay {
             return ev.startDate
         }
+
+        // Check multi-day span for non-recurring events (or initial span of recurring events).
+        if let endDate = ev.endDate, endDate > ev.startDate {
+            let effectiveEnd: Date
+            if ev.isAllDay {
+                // RFC 5545: all-day DTEND is exclusive (e.g. 20261221..20261224 covers 21, 22, 23).
+                effectiveEnd = endDate.addingTimeInterval(-1)
+            } else {
+                effectiveEnd = endDate.addingTimeInterval(-1)
+            }
+            let endDay = LocalDay(date: effectiveEnd, calendar: calendar)
+            if targetDay > startDay && targetDay <= endDay {
+                return calendar.startOfDay(for: targetDay.toDate(calendar: calendar))
+            }
+        }
+
         guard targetDay > startDay, let rrule = ev.rrule else { return nil }
 
         var rules: [String: String] = [:]
@@ -351,26 +436,43 @@ public actor GoogleCalendarService {
                 matches = countLimit.map { occIndex <= $0 } ?? true
             }
         case "WEEKLY":
-            let weekDiff = dayDiff / 7
-            if weekDiff % interval == 0 {
+            // Align both dates to week start (Monday by default per RFC 5545 WKST=MO, or WKST param).
+            let wkst = parseWeekdayCode(rules["WKST"] ?? "MO") ?? 2
+            let startWeekOffset = (startDay.weekday(calendar: calendar) - wkst + 7) % 7
+            let targetWeekOffset = (targetDay.weekday(calendar: calendar) - wkst + 7) % 7
+            let startWeekAnchor = startDay.adding(days: -startWeekOffset, calendar: calendar)
+            let targetWeekAnchor = targetDay.adding(days: -targetWeekOffset, calendar: calendar)
+            let anchorStartDate = calendar.startOfDay(for: startWeekAnchor.toDate(calendar: calendar))
+            let anchorTargetDate = calendar.startOfDay(for: targetWeekAnchor.toDate(calendar: calendar))
+            let weekDiff = (calendar.dateComponents([.day], from: anchorStartDate, to: anchorTargetDate).day ?? 0) / 7
+
+            if weekDiff >= 0 && weekDiff % interval == 0 {
                 let targetWeekday = targetDay.weekday(calendar: calendar) // 1=Sun...7=Sat
+                let allowed: Set<Int>
                 if let byDay = rules["BYDAY"] {
-                    let allowed = parseByDayWeekdays(byDay)
-                    matches = allowed.contains(targetWeekday)
+                    allowed = parseByDayWeekdays(byDay)
                 } else {
-                    matches = targetWeekday == startDay.weekday(calendar: calendar)
+                    allowed = [startDay.weekday(calendar: calendar)]
                 }
+                matches = allowed.contains(targetWeekday)
                 if matches, let countLimit {
-                    let perWeek = max(1, rules["BYDAY"].map { parseByDayWeekdays($0).count } ?? 1)
+                    let perWeek = max(1, allowed.count)
                     let approxCount = ((weekDiff / interval) * perWeek) + 1
                     if approxCount > countLimit { matches = false }
                 }
             }
         case "MONTHLY":
             let monthDiff = (targetDay.year - startDay.year) * 12 + (targetDay.month - startDay.month)
-            if monthDiff >= 0 && monthDiff % interval == 0 && targetDay.day == startDay.day {
-                let occIndex = (monthDiff / interval) + 1
-                matches = countLimit.map { occIndex <= $0 } ?? true
+            if monthDiff >= 0 && monthDiff % interval == 0 {
+                if let byDay = rules["BYDAY"] {
+                    matches = matchesMonthlyByDay(byDay, day: targetDay, calendar: calendar)
+                } else {
+                    matches = targetDay.day == startDay.day
+                }
+                if matches, let countLimit {
+                    let occIndex = (monthDiff / interval) + 1
+                    if occIndex > countLimit { matches = false }
+                }
             }
         case "YEARLY":
             let yearDiff = targetDay.year - startDay.year
@@ -394,16 +496,53 @@ public actor GoogleCalendarService {
         return calendar.date(from: targetComps) ?? targetMidnight
     }
 
+    private static func parseWeekdayCode(_ code: String) -> Int? {
+        switch code.uppercased() {
+        case "SU": return 1
+        case "MO": return 2
+        case "TU": return 3
+        case "WE": return 4
+        case "TH": return 5
+        case "FR": return 6
+        case "SA": return 7
+        default: return nil
+        }
+    }
+
     private static func parseByDayWeekdays(_ raw: String) -> Set<Int> {
-        let map: [String: Int] = [
-            "SU": 1, "MO": 2, "TU": 3, "WE": 4, "TH": 5, "FR": 6, "SA": 7
-        ]
         var result: Set<Int> = []
         for token in raw.split(separator: ",") {
             let suffix = String(token.suffix(2)).uppercased()
-            if let wd = map[suffix] { result.insert(wd) }
+            if let wd = parseWeekdayCode(suffix) { result.insert(wd) }
         }
         return result
+    }
+
+    /// Evaluates RFC 5545 MONTHLY BYDAY clauses such as `2TU` (2nd Tuesday), `-1FR` (last Friday), or `MO`.
+    private static func matchesMonthlyByDay(_ raw: String, day: LocalDay, calendar: Calendar) -> Bool {
+        let targetWeekday = day.weekday(calendar: calendar)
+        let targetDate = day.toDate(calendar: calendar)
+        let daysInMonth = calendar.range(of: .day, in: .month, for: targetDate)?.count ?? 31
+        let nthFromStart = ((day.day - 1) / 7) + 1
+        let nthFromEnd = -(((daysInMonth - day.day) / 7) + 1)
+
+        for rawToken in raw.split(separator: ",") {
+            let token = String(rawToken).trimmingCharacters(in: .whitespaces).uppercased()
+            guard token.count >= 2,
+                  let wd = parseWeekdayCode(String(token.suffix(2))),
+                  wd == targetWeekday else {
+                continue
+            }
+            let prefix = String(token.dropLast(2))
+            if prefix.isEmpty {
+                return true
+            }
+            if let ordinal = Int(prefix) {
+                if ordinal > 0 && ordinal == nthFromStart { return true }
+                if ordinal < 0 && ordinal == nthFromEnd { return true }
+            }
+        }
+        return false
     }
 
     private static func unescapeICS(_ value: String) -> String {

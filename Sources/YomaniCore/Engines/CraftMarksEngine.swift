@@ -303,8 +303,9 @@ public enum CraftMarksEngine {
 
         // 19. Midnight Oil (write after 11:00 PM)
         let nightEntry = nonEmptyEntries.first { entry in
-            let hour = calendar.component(.hour, from: entry.updatedAt)
-            return hour >= 23 || hour < 4
+            let createdHour = calendar.component(.hour, from: entry.createdAt)
+            let updatedHour = calendar.component(.hour, from: entry.updatedAt)
+            return createdHour >= 23 || createdHour < 4 || updatedHour >= 23 || updatedHour < 4
         }
         marks.append(CraftMark(
             id: "midnight_oil",
@@ -379,7 +380,7 @@ public enum CraftMarksEngine {
 
         // MARK: V. Consistency & Legacy (3 marks)
 
-        // 24. Habit Alchemist (all scheduled habits done on a 750w day)
+        // 24. Habit Alchemist (all scheduled habits done on a Full Page day)
         let alchemistEntry = primaryEntries.first { entry in
             guard entry.wordGoalMet else { return false }
             let scheduled = activeHabits.filter { $0.isScheduled(on: entry.day, calendar: calendar) }
@@ -428,7 +429,24 @@ public enum CraftMarksEngine {
             unlockedDay: qualifyingVolume?.lastDay
         ))
 
-        return marks
+        // Preserve any previously unlocked Craft Marks so later edits or newly added habits never revoke earned stamps.
+        guard !flowStats.unlockedCraftMarkDates.isEmpty else { return marks }
+        return marks.map { mark in
+            if !mark.isUnlocked, let savedISO = flowStats.unlockedCraftMarkDates[mark.id] {
+                return CraftMark(
+                    id: mark.id,
+                    title: mark.title,
+                    detail: mark.detail,
+                    category: mark.category,
+                    iconName: mark.iconName,
+                    isUnlocked: true,
+                    progressFraction: 1.0,
+                    progressLabel: "Unlocked",
+                    unlockedDay: LocalDay(isoString: savedISO)
+                )
+            }
+            return mark
+        }
     }
 
     // MARK: - Helpers

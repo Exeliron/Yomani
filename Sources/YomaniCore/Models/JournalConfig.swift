@@ -311,9 +311,31 @@ public struct AppSettings: Codable, Hashable, Sendable {
     /// Custom daily numeric property keys tracked in Primary Journal.
     public var customPropertyKeys: [String] = ["energy", "sleep_hours"]
 
-    /// Strictly opt-in BYO AI settings (API key stored in macOS Keychain, never here).
+    /// Strictly opt-in BYO AI settings (API keys stored in private local credentials, never here).
     public var aiProvider: AIProviderKind = .claude
     public var aiModelOverride: String = ""
+    /// Per-provider model overrides (optional-backed for backwards-compatible JSON decoding).
+    public var aiModelOverridesStorage: [String: String]? = nil
+
+    public func modelOverride(for provider: AIProviderKind) -> String {
+        if let overrides = aiModelOverridesStorage {
+            return overrides[provider.rawValue] ?? ""
+        }
+        // Backwards compatibility: apply legacy single override only to the currently selected provider.
+        return provider == aiProvider ? aiModelOverride : ""
+    }
+
+    public mutating func setModelOverride(_ value: String, for provider: AIProviderKind) {
+        var overrides = aiModelOverridesStorage ?? [:]
+        if aiModelOverridesStorage == nil && !aiModelOverride.isEmpty {
+            overrides[aiProvider.rawValue] = aiModelOverride
+        }
+        overrides[provider.rawValue] = value
+        aiModelOverridesStorage = overrides
+        if provider == aiProvider {
+            aiModelOverride = value
+        }
+    }
 
     /// Dual-Mode Flow Engine settings & local personal records (optional-backed for backwards-compatible JSON decoding).
     public var openFlowPauseSecondsStorage: Int? = nil

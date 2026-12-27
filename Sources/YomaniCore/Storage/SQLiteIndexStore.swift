@@ -88,13 +88,17 @@ public final class SQLiteIndexStore: @unchecked Sendable {
 
     public func rebuild(from entries: [JournalEntry]) {
         queue.sync {
-            try? execute("BEGIN TRANSACTION;")
-            try? execute("DELETE FROM entries;")
-            try? execute("DELETE FROM entries_fts;")
-            for entry in entries {
-                upsertUnlocked(entry)
+            do {
+                try execute("BEGIN TRANSACTION;")
+                try execute("DELETE FROM entries;")
+                try execute("DELETE FROM entries_fts;")
+                for entry in entries {
+                    upsertUnlocked(entry)
+                }
+                try execute("COMMIT;")
+            } catch {
+                try? execute("ROLLBACK;")
             }
-            try? execute("COMMIT;")
         }
     }
 
@@ -119,7 +123,7 @@ public final class SQLiteIndexStore: @unchecked Sendable {
             guard let db else { return [] }
             var sql = """
             SELECT e.id, e.day, e.journal_id, e.title,
-                   snippet(entries_fts, 2, '«', '»', '…', 20)
+                   snippet(entries_fts, -1, '«', '»', '…', 20)
             FROM entries_fts
             JOIN entries e ON e.id = entries_fts.id
             WHERE entries_fts MATCH ?
@@ -250,13 +254,20 @@ public final class SQLiteIndexStore: @unchecked Sendable {
     }
 
     private func sanitizeFTSQuery(_ raw: String) -> String {
-        let tokens = raw
-            .split(whereSeparator: { $0.isWhitespace })
-            .map { token -> String in
-                let stripped = token.filter { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" }
-                return stripped.isEmpty ? "" : "\"\(stripped)\"*"
+        var terms: [String] = []
+        var current = ""
+
+        for ch in raw {
+            if ch.isLetter || ch.isNumber {
+                current.append(ch)
+            } else if !current.isEmpty {
+                terms.append("\"\(current)\"*")
+                current = ""
             }
-            .filter { !$0.isEmpty }
-        return tokens.joined(separator: " AND ")
+        }
+        if !current.isEmpty {
+            terms.append("\"\(current)\"*")
+        }
+        return terms.joined(separator: " AND ")
     }
 }

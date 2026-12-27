@@ -44,7 +44,7 @@ public enum StreakAndInsightsEngine {
             averageWordCount: avgWords
         )
 
-        let bookMilestones = WordCountEngine.bookMilestoneStatus(entries: allEntries)
+        let bookMilestones = WordCountEngine.bookMilestoneStatus(entries: allEntries, currentYear: today.year)
         let boundVolumes = WordCountEngine.buildBoundVolumes(entries: allEntries)
         let craftMarks = CraftMarksEngine.evaluateAll(
             allEntries: allEntries,
@@ -91,7 +91,7 @@ public enum StreakAndInsightsEngine {
             }
             let rate30 = scheduled30 == 0 ? 0 : Double(done30) / Double(scheduled30)
 
-            let moodEntries = primaryEntries.filter { $0.mood != nil }
+            let moodEntries = primaryEntries.filter { $0.mood != nil && habit.isScheduled(on: $0.day) }
             let moodsDone = moodEntries.filter { $0.habits[habit.id] == true }.compactMap { $0.mood?.score }
             let moodsSkipped = moodEntries.filter { $0.habits[habit.id] != true }.compactMap { $0.mood?.score }
 
@@ -164,19 +164,26 @@ public enum StreakAndInsightsEngine {
         }
 
         var currentCount = 0
-        var consecutiveMisses = 0
+        var recentWindowMisses: [Bool] = [] // sliding window of up to 7 days
+        var windowMissCount = 0
         var cursor = anchor
         let earliest = activeDays.min() ?? today
 
         while cursor >= earliest {
-            if activeDays.contains(cursor) {
-                currentCount += 1
-                consecutiveMisses = 0
-            } else {
-                consecutiveMisses += 1
-                if consecutiveMisses > grace {
-                    break
+            let isActive = activeDays.contains(cursor)
+            let isMiss = !isActive
+            recentWindowMisses.append(isMiss)
+            if isMiss { windowMissCount += 1 }
+            if recentWindowMisses.count > 7 {
+                if recentWindowMisses.removeFirst() {
+                    windowMissCount -= 1
                 }
+            }
+            if windowMissCount > grace {
+                break
+            }
+            if isActive {
+                currentCount += 1
             }
             cursor = cursor.adding(days: -1)
         }
@@ -189,19 +196,28 @@ public enum StreakAndInsightsEngine {
         guard let first = activeDays.min(), let last = activeDays.max() else { return 0 }
         var best = 0
         var run = 0
-        var consecutiveMisses = 0
+        var recentWindowMisses: [Bool] = []
+        var windowMissCount = 0
         var cursor = first
 
         while cursor <= last {
-            if activeDays.contains(cursor) {
-                run += 1
-                consecutiveMisses = 0
-                best = max(best, run)
-            } else {
-                consecutiveMisses += 1
-                if consecutiveMisses > grace {
-                    run = 0
+            let isActive = activeDays.contains(cursor)
+            let isMiss = !isActive
+            recentWindowMisses.append(isMiss)
+            if isMiss { windowMissCount += 1 }
+            if recentWindowMisses.count > 7 {
+                if recentWindowMisses.removeFirst() {
+                    windowMissCount -= 1
                 }
+            }
+            if windowMissCount > grace {
+                // Streak broke: reset run and keep only the current day in the fresh window
+                run = 0
+                recentWindowMisses = [isMiss]
+                windowMissCount = isMiss ? 1 : 0
+            } else if isActive {
+                run += 1
+                best = max(best, run)
             }
             cursor = cursor.adding(days: 1)
         }
