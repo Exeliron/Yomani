@@ -82,10 +82,10 @@ public final class AppState {
     // MARK: - UI Chrome & Modes
     public var isFocusMode: Bool = false
     public var isInspectorVisible: Bool = false
-    public var isLandingStripFolded: Bool = false
     public var isCommandPalettePresented: Bool = false
     public var isPromptBrowserPresented: Bool = false
     public var isSaturdayReviewPresented: Bool = false
+    public var saturdayReviewAnchorDay: LocalDay? = nil
     public var isHabitManagerPresented: Bool = false
     public var isAIReflectPresented: Bool = false
     public var isGoogleCalendarSheetPresented: Bool = false
@@ -106,6 +106,8 @@ public final class AppState {
     public var contextPhotos: [PhotoContextItem] = []
     public var isLoadingContext: Bool = false
     public var isLoadingCalendars: Bool = false
+    private var calendarContextTask: Task<Void, Never>?
+    private var photoContextTask: Task<Void, Never>?
 
     // MARK: - Prompt of the Day
     public var activeDailyPrompt: DiaryPrompt
@@ -137,8 +139,9 @@ public final class AppState {
     public var mirrorAIError: String? = nil
     private var mirrorAITask: Task<Void, Never>?
 
-    // MARK: - Autosave, Day Rollover & Active Writing Timer
+    // MARK: - Autosave, Day Rollover, Insights Cache & Active Writing Timer
     private var autosaveTask: Task<Void, Never>?
+    private var toastTask: Task<Void, Never>?
     private var isSelectedEntryDirty: Bool = false
     private var writingSecondsTimer: Timer?
     private var lastSavedDiskMTime: [String: Date] = [:]
@@ -146,10 +149,15 @@ public final class AppState {
     private var lastEditActivityAt: Date = .distantPast
     private var dayBoundaryTimer: Timer?
     private var dayRolloverObservers: [NSObjectProtocol] = []
+    @ObservationIgnored private var cachedInsightsSnapshot: InsightsSnapshot?
+    @ObservationIgnored private var cachedInsightsRevision: Int = -1
+    private var insightsRevision: Int = 0
+    private var lastPersistedSettingsSnapshot: AppSettings = AppSettings()
 
     public init() {
         self.activeDailyPrompt = promptEngine.promptOfTheDay(for: LocalDay.logicalToday(), state: PromptUserState())
         loadSettings()
+        self.lastPersistedSettingsSnapshot = settings
         self.currentLogicalDay = LocalDay.logicalToday(cutoffHour: settings.endOfDayCutoffHour)
         self.activeDailyPrompt = promptEngine.promptOfTheDay(for: currentLogicalDay, state: PromptUserState())
         self.indexStore = try? SQLiteIndexStore()
@@ -170,6 +178,7 @@ public final class AppState {
         }
 
         startDayRolloverMonitoring()
+        startWritingSecondsTracking()
     }
 
     // MARK: - Computed Helpers
@@ -290,10 +299,16 @@ public final class AppState {
     }
 
     public var insightsSnapshot: InsightsSnapshot {
+        let rev = insightsRevision
+        if let cached = cachedInsightsSnapshot, cachedInsightsRevision == rev {
+            return cached
+        }
+        let allPrompts = promptEngine.builtInPrompts + promptState.customPrompts
         let promptCategoriesByID = Dictionary(
-            uniqueKeysWithValues: promptEngine.builtInPrompts.map { ($0.id, $0.category) }
+            allPrompts.map { ($0.id, $0.category) },
+            uniquingKeysWith: { first, _ in first }
         )
-        return StreakAndInsightsEngine.buildSnapshot(
+        let built = StreakAndInsightsEngine.buildSnapshot(
             allEntries: entries,
             primaryJournalID: primaryJournal.id,
             habits: habits,
@@ -302,6 +317,33 @@ public final class AppState {
             promptCategoriesByID: promptCategoriesByID,
             today: logicalToday
         )
+        cachedInsightsSnapshot = built
+        cachedInsightsRevision = rev
+        return built
+    }
+
+    private func invalidateInsightsCache() {
+        cachedInsightsSnapshot = nil
+        cachedInsightsRevision = -1
+        insightsRevision += 1
+    }
+
+    private func startWritingSecondsTracking() {
+        writingSecondsTimer?.invalidate()
+        writingSecondsTimer = Timer.scheduledTimer(withTimeInterval: 10.0, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self,
+                      self.hasVault,
+                      !self.lockManager.isLocked,
+                      NSApplication.shared.isActive,
+                      Date().timeIntervalSince(self.lastEditActivityAt) <= 15.0,
+                      var entry = self.selectedEntry else { return }
+                entry.writingSeconds += 10
+                self.replaceEntryInMemory(entry)
+                self.isSelectedEntryDirty = true
+                self.scheduleDebouncedAutosave()
+            }
+        }
     }
 
     // MARK: - Vault Setup & Reloading
@@ -351,10 +393,14 @@ public final class AppState {
     public func reloadEntriesFromVault() {
         let scanned = vaultManager.scanAllEntries(journals: journals, defaultWordGoal: settings.dailyWordGoal)
         self.entries = scanned
+        invalidateInsightsCache()
         for entry in scanned {
             if let mtime = vaultManager.fileModificationDate(for: entry.relativePath) {
                 lastSavedDiskMTime[entry.id] = mtime
             }
+        }
+        if let activeID = selectedEntryID, !scanned.contains(where: { $0.id == activeID }) {
+            selectedEntryID = scanned.first?.id
         }
         indexStore?.rebuild(from: scanned)
         runSearch()
@@ -362,9 +408,6 @@ public final class AppState {
 
     private func handleExternalVaultChange() {
         guard hasVault else { return }
-        if isSelectedEntryDirty {
-            return
-        }
         if let active = selectedEntry,
            let journal = journals.first(where: { $0.id == active.journalID }),
            let diskMTime = vaultManager.fileModificationDate(for: active.relativePath),
@@ -373,7 +416,13 @@ public final class AppState {
            let fileURL = try? vaultManager.entryURL(journal: journal, day: active.day),
            let diskEntry = try? vaultManager.loadEntry(at: fileURL, journal: journal, defaultWordGoal: settings.dailyWordGoal),
            diskEntry.body != active.body {
+            // Pause pending autosave so we never silently overwrite an external cloud edit before the user decides.
+            autosaveTask?.cancel()
+            autosaveTask = nil
             externalConflict = ExternalConflictState(entryID: active.id, diskEntry: diskEntry)
+            return
+        }
+        if isSelectedEntryDirty {
             return
         }
         reloadEntriesFromVault()
@@ -485,6 +534,7 @@ public final class AppState {
         let previousDay = currentLogicalDay
         currentLogicalDay = computedToday
         hasPlayedGoalChimeToday = false
+        invalidateInsightsCache()
 
         refreshActiveDailyPrompt()
         refreshEveningNudge()
@@ -507,9 +557,6 @@ public final class AppState {
     public func transitionToNewDay(from fromDay: LocalDay, to toDay: LocalDay) {
         pendingNewDayBannerDay = nil
         openOrCreateEntry(on: toDay, in: primaryJournal)
-        if selectedEntry?.wordCount == 0 {
-            isLandingStripFolded = false
-        }
         newDayTransition = NewDayTransitionState(fromDay: fromDay, toDay: toDay)
     }
 
@@ -535,6 +582,7 @@ public final class AppState {
         if computedToday != currentLogicalDay {
             currentLogicalDay = computedToday
             hasPlayedGoalChimeToday = false
+            invalidateInsightsCache()
             refreshActiveDailyPrompt()
             refreshEveningNudge()
         }
@@ -556,7 +604,6 @@ public final class AppState {
         saveSelectedEntryNow()
         if let existing = entries.first(where: { $0.day == day && $0.journalID == journal.id }) {
             selectedEntryID = existing.id
-            isLandingStripFolded = existing.wordCount > 0
             selectedDestination = .timeline
             refreshContextForSelectedEntry()
             editorFocusRequestID += 1
@@ -586,7 +633,6 @@ public final class AppState {
         )
         entries.insert(newEntry, at: 0)
         selectedEntryID = newEntry.id
-        isLandingStripFolded = !initialBody.isEmpty
         selectedDestination = .timeline
         saveEntry(newEntry)
         refreshContextForSelectedEntry()
@@ -603,7 +649,6 @@ public final class AppState {
     public func selectEntry(_ entry: JournalEntry) {
         saveSelectedEntryNow()
         selectedEntryID = entry.id
-        isLandingStripFolded = entry.wordCount > 0
         refreshContextForSelectedEntry()
     }
 
@@ -619,19 +664,13 @@ public final class AppState {
         lastEditActivityAt = Date()
         replaceEntryInMemory(entry)
 
-        if !newBody.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isLandingStripFolded {
-            withAnimation(.easeInOut(duration: 0.25)) {
-                isLandingStripFolded = true
-            }
-        }
-
-        // Tactile chime when crossing 750 words for the first time today on Primary Journal.
+        // Tactile chime when crossing the daily word goal for the first time today on Primary Journal.
         if entry.journalID == primaryJournal.id && entry.day == logicalToday && entry.wordGoalMet && !oldGoalMet {
             if settings.playMilestoneChime && !hasPlayedGoalChimeToday {
                 hasPlayedGoalChimeToday = true
                 NSSound(named: "Glass")?.play()
             }
-            showToast("750 words complete — full page sealed!")
+            showToast("\(entry.wordGoal) words complete — daily goal reached!")
         }
 
         lockManager.registerUserActivity()
@@ -644,32 +683,41 @@ public final class AppState {
         isSelectedEntryDirty = true
         lastEditActivityAt = Date()
         replaceEntryInMemory(entry)
+        lockManager.registerUserActivity()
         scheduleDebouncedAutosave()
     }
 
     public func appendTimestampedMoment() {
-        guard var entry = selectedEntry else {
+        if selectedEntry == nil {
             openOrCreateTodayEntry()
-            return
         }
+        guard var entry = selectedEntry else { return }
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm"
         let stamp = formatter.string(from: Date())
         let prefix = entry.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : "\n\n"
         entry.body += "\(prefix)### \(stamp)\n"
         replaceEntryInMemory(entry)
-        isLandingStripFolded = true
+        editorFocusRequestID += 1
         saveEntry(entry)
     }
 
     public func appendTextToSelectedEntry(_ snippet: String) {
-        guard var entry = selectedEntry else { return }
+        guard let id = selectedEntryID else { return }
+        appendText(snippet, toEntryID: id, focusEditor: true)
+    }
+
+    private func appendText(_ snippet: String, toEntryID entryID: String, focusEditor: Bool) {
+        guard let idx = entries.firstIndex(where: { $0.id == entryID }) else { return }
+        var entry = entries[idx]
         let prefix = entry.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : "\n\n"
         entry.body += prefix + snippet
         entry.wordCount = WordCountEngine.countWords(in: entry.body)
         entry.wordGoalMet = entry.wordCount >= entry.wordGoal
         replaceEntryInMemory(entry)
-        isLandingStripFolded = true
+        if focusEditor && selectedEntryID == entryID {
+            editorFocusRequestID += 1
+        }
         saveEntry(entry)
     }
 
@@ -692,6 +740,22 @@ public final class AppState {
         let cleaned = rawTag.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "# \n\t"))
         guard !cleaned.isEmpty, !entry.tags.contains(cleaned) else { return }
         entry.tags.append(cleaned)
+        replaceEntryInMemory(entry)
+        saveEntry(entry)
+    }
+
+    public func applySuggestedTitleAndTags(title: String, tags: [String]) {
+        guard var entry = selectedEntry else { return }
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedTitle.isEmpty {
+            entry.title = trimmedTitle
+        }
+        for rawTag in tags {
+            let cleaned = rawTag.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "# \n\t"))
+            if !cleaned.isEmpty && !entry.tags.contains(cleaned) {
+                entry.tags.append(cleaned)
+            }
+        }
         replaceEntryInMemory(entry)
         saveEntry(entry)
     }
@@ -755,58 +819,84 @@ public final class AppState {
     }
 
     public func insertContextPhoto(_ item: PhotoContextItem) {
-        guard let entry = selectedEntry else { return }
+        guard let targetEntry = selectedEntry else { return }
+        let targetEntryID = targetEntry.id
+        let targetDay = targetEntry.day
         Task {
-            guard let data = await contextService.exportPhotoData(for: item.asset) else {
+            guard let payload = await contextService.exportPhotoData(for: item.asset) else {
                 showToast("Could not export photo from Photos Library.")
                 return
             }
-            if let relPath = try? vaultManager.importMediaData(data, fileExtension: "jpg", for: entry.day) {
-                appendTextToSelectedEntry("![](\(relPath))")
+            if let relPath = try? vaultManager.importMediaData(payload.data, fileExtension: payload.fileExtension, for: targetDay) {
+                appendText("![](\(relPath))", toEntryID: targetEntryID, focusEditor: true)
                 showToast("Photo added to entry")
             }
         }
     }
 
-    public func captureMetadataForEntry(entryID: String) async {
-        guard let idx = entries.firstIndex(where: { $0.id == entryID }) else { return }
-        var entry = entries[idx]
-        var changed = false
+    /// Captures location, weather, and optional music metadata without ever clobbering concurrent user edits.
+    public func captureMetadataForEntry(entryID: String, forceRefresh: Bool = false) async {
+        guard let initial = entries.first(where: { $0.id == entryID }) else { return }
+        let shouldCaptureLocation = forceRefresh || (settings.autoCaptureLocation && initial.location == nil)
+        let shouldCaptureWeather = forceRefresh || (settings.autoCaptureWeather && initial.weather == nil)
+        let shouldCaptureMusic = settings.autoCaptureMusic && initial.music == nil
 
-        if settings.autoCaptureLocation && entry.location == nil {
-            if let loc = await locationService.captureCurrentLocation() {
-                entry.location = loc
-                changed = true
-                if settings.autoCaptureWeather && entry.weather == nil {
-                    if let weather = await WeatherService.fetchCurrentWeather(latitude: loc.latitude, longitude: loc.longitude) {
-                        entry.weather = weather
-                    }
-                }
-            }
+        var fetchedLocation: EntryLocation?
+        var fetchedWeather: EntryWeather?
+        var fetchedMusic: EntryMusic?
+
+        if shouldCaptureLocation {
+            fetchedLocation = await locationService.captureCurrentLocation()
         }
 
-        if settings.autoCaptureMusic && entry.music == nil {
-            if let music = locationService.captureCurrentlyPlayingMusic() {
-                entry.music = music
-                changed = true
-            }
+        let effectiveLocation = fetchedLocation ?? entries.first(where: { $0.id == entryID })?.location
+        if shouldCaptureWeather, let loc = effectiveLocation {
+            fetchedWeather = await WeatherService.fetchCurrentWeather(latitude: loc.latitude, longitude: loc.longitude)
+        }
+
+        if shouldCaptureMusic {
+            fetchedMusic = await locationService.captureCurrentlyPlayingMusic()
+        }
+
+        // Re-fetch the latest in-memory entry AFTER all awaits so user typing is never overwritten.
+        guard let idx = entries.firstIndex(where: { $0.id == entryID }) else { return }
+        var latest = entries[idx]
+        var changed = false
+
+        if let fetchedLocation {
+            latest.location = fetchedLocation
+            changed = true
+        }
+        if let fetchedWeather {
+            latest.weather = fetchedWeather
+            changed = true
+        }
+        if let fetchedMusic, latest.music == nil {
+            latest.music = fetchedMusic
+            changed = true
         }
 
         if changed {
-            replaceEntryInMemory(entry)
-            saveEntry(entry)
+            replaceEntryInMemory(latest)
+            saveEntry(latest)
+        } else if forceRefresh {
+            showToast("Could not refresh location or weather.")
         }
     }
 
     public func captureNowPlayingManually() {
-        guard var entry = selectedEntry else { return }
-        if let music = locationService.captureCurrentlyPlayingMusic() {
-            entry.music = music
-            replaceEntryInMemory(entry)
-            saveEntry(entry)
-            showToast("Attached \(music.title) — \(music.artist)")
-        } else {
-            showToast("No track currently playing in Apple Music or Spotify")
+        guard let targetID = selectedEntryID else { return }
+        Task {
+            if let music = await locationService.captureCurrentlyPlayingMusic(),
+               let idx = entries.firstIndex(where: { $0.id == targetID }) {
+                var latest = entries[idx]
+                latest.music = music
+                replaceEntryInMemory(latest)
+                saveEntry(latest)
+                showToast("Attached \(music.title) — \(music.artist)")
+            } else {
+                showToast("No track currently playing in Apple Music or Spotify")
+            }
         }
     }
 
@@ -833,6 +923,11 @@ public final class AppState {
     }
 
     public func openLocationOnMap(entryID: String) {
+        if let entry = entries.first(where: { $0.id == entryID }),
+           let filter = selectedJournalFilterID,
+           entry.journalID != filter {
+            selectedJournalFilterID = nil
+        }
         focusedMapLocationEntryID = entryID
         selectedDestination = .map
     }
@@ -855,6 +950,10 @@ public final class AppState {
 
     private func saveEntry(_ entry: JournalEntry) {
         guard let journal = journals.first(where: { $0.id == entry.journalID }) else { return }
+        if entry.id == selectedEntryID {
+            autosaveTask?.cancel()
+            autosaveTask = nil
+        }
         if let saved = try? vaultManager.saveEntry(entry, journal: journal) {
             if saved.id == selectedEntryID {
                 isSelectedEntryDirty = false
@@ -876,6 +975,7 @@ public final class AppState {
         } else {
             entries.insert(updated, at: 0)
         }
+        invalidateInsightsCache()
     }
 
     // MARK: - Habits & Notifications (Primary Journal Scoped)
@@ -903,6 +1003,7 @@ public final class AppState {
 
     public func saveHabitsList(_ updated: [HabitDefinition]) {
         self.habits = updated
+        invalidateInsightsCache()
         try? vaultManager.saveHabits(updated)
         notificationManager.syncHabitReminders(habits: updated)
     }
@@ -912,6 +1013,7 @@ public final class AppState {
         let streak = insightsSnapshot.streaks.currentGoalStreak
         notificationManager.updateSmartEveningNudge(
             settings: settings,
+            today: logicalToday,
             todayWordCount: words,
             currentGoalStreak: streak
         )
@@ -983,7 +1085,6 @@ public final class AppState {
         entry.wordCount = WordCountEngine.countWords(in: entry.body)
         entry.wordGoalMet = entry.wordCount >= entry.wordGoal
         replaceEntryInMemory(entry)
-        isLandingStripFolded = true
         editorFocusRequestID += 1
         saveEntry(entry)
 
@@ -996,6 +1097,7 @@ public final class AppState {
     }
 
     public func toggleFavoritePrompt(_ promptID: String) {
+        guard !promptID.hasPrefix("tomorrow-opener-") else { return }
         if promptState.favoriteIDs.contains(promptID) {
             promptState.favoriteIDs.remove(promptID)
         } else {
@@ -1005,6 +1107,7 @@ public final class AppState {
     }
 
     public func hidePrompt(_ promptID: String) {
+        guard !promptID.hasPrefix("tomorrow-opener-") else { return }
         promptState.hiddenIDs.insert(promptID)
         try? vaultManager.savePromptState(promptState)
         if activeDailyPrompt.id == promptID {
@@ -1032,6 +1135,7 @@ public final class AppState {
             isCustom: true
         )
         promptState.customPrompts.insert(prompt, at: 0)
+        invalidateInsightsCache()
         try? vaultManager.savePromptState(promptState)
     }
 
@@ -1053,11 +1157,15 @@ public final class AppState {
 
     // MARK: - Dual-Mode Flow Engine (5-Min Sprint & Pause-Ended Open Flow)
 
+    public var effectiveOpenFlowPauseSeconds: Int {
+        max(5, settings.openFlowPauseSeconds)
+    }
+
     public var openFlowPauseRemainingSeconds: Int {
         guard isSprintFlowActive, activeFlowMode == .openFlow, openFlowHasStartedTyping else {
-            return settings.openFlowPauseSeconds
+            return effectiveOpenFlowPauseSeconds
         }
-        return max(0, settings.openFlowPauseSeconds - openFlowSecondsSinceLastKeystroke)
+        return max(0, effectiveOpenFlowPauseSeconds - openFlowSecondsSinceLastKeystroke)
     }
 
     public func startSprintFlow(minutes: Int = 5) {
@@ -1086,7 +1194,6 @@ public final class AppState {
         lastFlowSessionBanner = nil
         isSprintFlowActive = true
         isFocusMode = true
-        isLandingStripFolded = true
         editorFocusRequestID += 1
 
         sprintTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
@@ -1098,13 +1205,14 @@ public final class AppState {
                     if self.sprintRemainingSeconds > 1 {
                         self.sprintRemainingSeconds -= 1
                     } else {
+                        self.sprintRemainingSeconds = 0
                         self.finishSprintFlow(completedNaturally: true)
                     }
                 case .openFlow:
                     if self.openFlowHasStartedTyping {
                         self.flowElapsedSeconds += 1
                         self.openFlowSecondsSinceLastKeystroke += 1
-                        if self.openFlowSecondsSinceLastKeystroke >= max(5, self.settings.openFlowPauseSeconds) {
+                        if self.openFlowSecondsSinceLastKeystroke >= self.effectiveOpenFlowPauseSeconds {
                             self.finishSprintFlow(completedNaturally: true)
                         }
                     }
@@ -1130,7 +1238,7 @@ public final class AppState {
         sprintTimer = nil
 
         let mode = activeFlowMode
-        let pauseTrim = (mode == .openFlow && completedNaturally) ? settings.openFlowPauseSeconds : 0
+        let pauseTrim = (mode == .openFlow && completedNaturally) ? effectiveOpenFlowPauseSeconds : 0
         let rawElapsed = mode == .sprint5Min
             ? max(1, sprintDurationSeconds - sprintRemainingSeconds)
             : max(0, flowElapsedSeconds - pauseTrim)
@@ -1183,10 +1291,12 @@ public final class AppState {
             }
 
             settings.flowStats = stats
+            invalidateInsightsCache()
             persistSettings()
         }
 
         let newlyUnlocked = insightsSnapshot.craftMarks.filter { $0.isUnlocked && !beforeMarks.contains($0.id) }
+        recordUnlockedCraftMarks(newlyUnlocked)
 
         if hadTyping && (completedNaturally || added > 0) {
             let mins = elapsed / 60
@@ -1217,10 +1327,11 @@ public final class AppState {
     }
 
     public func sealCurrentPage() {
-        guard var entry = selectedEntry else { return }
         if isSprintFlowActive {
             finishSprintFlow(completedNaturally: false)
         }
+        saveSelectedEntryNow()
+        guard var entry = selectedEntry else { return }
 
         let beforeMarks = Set(insightsSnapshot.craftMarks.filter(\.isUnlocked).map(\.id))
         let wasAlreadySealed = entry.sealedAt != nil
@@ -1234,6 +1345,7 @@ public final class AppState {
         let newlyUnlocked = wasAlreadySealed
             ? []
             : snap.craftMarks.filter { $0.isUnlocked && !beforeMarks.contains($0.id) }
+        recordUnlockedCraftMarks(snap.craftMarks.filter(\.isUnlocked))
 
         activeMirrorCard = MirrorInsightEngine.buildMirrorCard(
             for: entry,
@@ -1257,6 +1369,22 @@ public final class AppState {
         }
     }
 
+    private func recordUnlockedCraftMarks(_ unlockedMarks: [CraftMark]) {
+        guard !unlockedMarks.isEmpty else { return }
+        var stats = settings.flowStats
+        var changed = false
+        for mark in unlockedMarks {
+            if stats.unlockedCraftMarkDates[mark.id] == nil {
+                stats.unlockedCraftMarkDates[mark.id] = (mark.unlockedDay ?? logicalToday).isoString
+                changed = true
+            }
+        }
+        if changed {
+            settings.flowStats = stats
+            persistSettings()
+        }
+    }
+
     public func fetchMirrorAIMarginalia(for entryOverride: JournalEntry? = nil) {
         guard let entry = entryOverride ?? selectedEntry else { return }
         guard canAutoFetchMirrorAI else { return }
@@ -1267,7 +1395,7 @@ public final class AppState {
 
         let recent = entries.filter { $0.journalID == entry.journalID && $0.id != entry.id }
         let provider = settings.aiProvider
-        let modelOverride = settings.aiModelOverride
+        let modelOverride = settings.modelOverride(for: provider)
 
         mirrorAITask = Task { [weak self] in
             do {
@@ -1312,11 +1440,13 @@ public final class AppState {
             var stats = settings.flowStats
             stats.revisitedOnThisDayDates.append(todayKey)
             settings.flowStats = stats
+            invalidateInsightsCache()
             persistSettings()
         }
     }
 
     public func openVolumeInTimeline(_ volume: BoundVolume) {
+        selectedJournalFilterID = nil
         searchFilter.startDay = volume.firstDay
         searchFilter.endDay = volume.lastDay
         selectedDestination = .timeline
@@ -1328,10 +1458,27 @@ public final class AppState {
         }
     }
 
-    // MARK: - Guided Saturday Review
+    // MARK: - Guided Weekly Review
+
+    public var weeklyReviewWeekdayName: String {
+        switch settings.weeklyReviewWeekday {
+        case 1: return "Sunday"
+        case 2: return "Monday"
+        case 3: return "Tuesday"
+        case 4: return "Wednesday"
+        case 5: return "Thursday"
+        case 6: return "Friday"
+        default: return "Saturday"
+        }
+    }
+
+    public func openWeeklyReview(anchorDay: LocalDay? = nil) {
+        saturdayReviewAnchorDay = anchorDay
+        isSaturdayReviewPresented = true
+    }
 
     public func buildSaturdayReviewDigest(for reviewDay: LocalDay? = nil) -> SaturdayReviewDigest {
-        let anchorDay = reviewDay ?? selectedEntry?.day ?? logicalToday
+        let anchorDay = reviewDay ?? saturdayReviewAnchorDay ?? logicalToday
         let primaryEntries = entries.filter { $0.journalID == primaryJournal.id }
         return SaturdayReviewEngine.buildDigest(
             reviewDay: anchorDay,
@@ -1351,12 +1498,15 @@ public final class AppState {
     ) {
         openOrCreateEntry(on: digest.weekEnd, in: primaryJournal)
         guard var entry = selectedEntry else { return }
+        let reviewTitle = "\(weeklyReviewWeekdayName) Review"
         let section = SaturdayReviewEngine.formatMarkdownSection(
             digest: digest,
             biggestWin: biggestWin,
             hardestMoment: hardestMoment,
             nextWeekFocus: nextWeekFocus,
-            aiSummary: aiSummary
+            aiSummary: aiSummary,
+            wordGoal: settings.dailyWordGoal,
+            reviewTitle: reviewTitle
         )
         let prefix = entry.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : "\n\n"
         entry.body += prefix + section
@@ -1366,12 +1516,16 @@ public final class AppState {
         replaceEntryInMemory(entry)
         saveEntry(entry)
         isSaturdayReviewPresented = false
-        showToast("Saturday Review saved into \(digest.weekEnd.isoString)")
+        saturdayReviewAnchorDay = nil
+        showToast("\(reviewTitle) saved into \(digest.weekEnd.isoString)")
     }
 
     // MARK: - Today's Context Drawer
 
     public func refreshContextForSelectedEntry(forceRefreshGoogle: Bool = false) {
+        calendarContextTask?.cancel()
+        photoContextTask?.cancel()
+
         let targetDay = selectedEntry?.day ?? logicalToday
 
         if settings.showCalendarContext {
@@ -1380,16 +1534,18 @@ public final class AppState {
             let feeds = settings.googleCalendarFeeds
             if !feeds.filter(\.isEnabled).isEmpty {
                 isLoadingCalendars = true
-                Task {
-                    let combined = await contextService.fetchAllCalendarEvents(
+                calendarContextTask = Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    let combined = await self.contextService.fetchAllCalendarEvents(
                         for: targetDay,
                         googleFeeds: feeds,
                         forceRefreshGoogle: forceRefreshGoogle
                     )
+                    guard !Task.isCancelled else { return }
                     if (self.selectedEntry?.day ?? self.logicalToday) == targetDay {
                         self.contextEvents = combined
+                        self.isLoadingCalendars = false
                     }
-                    self.isLoadingCalendars = false
                 }
             } else {
                 isLoadingCalendars = false
@@ -1401,12 +1557,14 @@ public final class AppState {
 
         if settings.showPhotosContext {
             isLoadingContext = true
-            Task {
-                let photos = await contextService.fetchPhotos(for: targetDay)
+            photoContextTask = Task { @MainActor [weak self] in
+                guard let self else { return }
+                let photos = await self.contextService.fetchPhotos(for: targetDay)
+                guard !Task.isCancelled else { return }
                 if (self.selectedEntry?.day ?? self.logicalToday) == targetDay {
                     self.contextPhotos = photos
+                    self.isLoadingContext = false
                 }
-                self.isLoadingContext = false
             }
         } else {
             contextPhotos = []
@@ -1433,8 +1591,10 @@ public final class AppState {
         KeychainStore.deleteCalendarFeedURL(forFeedID: id)
         settings.googleCalendarFeeds.removeAll { $0.id == id }
         persistSettings()
-        Task { await contextService.googleCalendarService.invalidateCache() }
-        refreshContextForSelectedEntry()
+        Task {
+            await contextService.googleCalendarService.invalidateCache()
+            refreshContextForSelectedEntry()
+        }
     }
 
     // MARK: - Journals Management & Search
@@ -1442,9 +1602,30 @@ public final class AppState {
     public func addJournal(name: String, colorHex: String, iconName: String) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+
+        let existingIDs = Set(journals.map { $0.id.lowercased() })
+        let existingFolders = Set(journals.map { $0.folderName.lowercased() })
+
+        let baseID = HabitDefinition.slugify(trimmed)
+        var uniqueID = baseID
+        var idSuffix = 2
+        while existingIDs.contains(uniqueID.lowercased()) {
+            uniqueID = "\(baseID)_\(idSuffix)"
+            idSuffix += 1
+        }
+
+        let baseFolder = JournalDefinition.sanitizeFolderName(trimmed)
+        var uniqueFolder = baseFolder
+        var folderSuffix = 2
+        while existingFolders.contains(uniqueFolder.lowercased()) {
+            uniqueFolder = "\(baseFolder)-\(folderSuffix)"
+            folderSuffix += 1
+        }
+
         let newJournal = JournalDefinition(
-            id: HabitDefinition.slugify(trimmed),
+            id: uniqueID,
             name: trimmed,
+            folderName: uniqueFolder,
             colorHex: colorHex,
             iconName: iconName,
             isPrimary: false,
@@ -1452,6 +1633,7 @@ public final class AppState {
             sortOrder: journals.count
         )
         journals.append(newJournal)
+        invalidateInsightsCache()
         try? vaultManager.saveJournals(journals)
     }
 
@@ -1473,12 +1655,49 @@ public final class AppState {
     // MARK: - Settings Persistence
 
     public func persistSettings() {
+        let previous = lastPersistedSettingsSnapshot
+        lastPersistedSettingsSnapshot = settings
+
         if let data = try? JSONEncoder().encode(settings) {
             UserDefaults.standard.set(data, forKey: Self.settingsDefaultsKey)
         }
-        lockManager.configure(settings: settings)
-        refreshEveningNudge()
-        checkForDayRollover()
+
+        if previous.appLockEnabled != settings.appLockEnabled ||
+           previous.autoLockTimeout != settings.autoLockTimeout ||
+           previous.blurInAppSwitcher != settings.blurInAppSwitcher {
+            lockManager.configure(settings: settings)
+        }
+
+        if previous.dailyWordGoal != settings.dailyWordGoal {
+            invalidateInsightsCache()
+            if var todayEntry = todayPrimaryEntry, todayEntry.wordGoal != settings.dailyWordGoal {
+                todayEntry.wordGoal = settings.dailyWordGoal
+                todayEntry.wordGoalMet = todayEntry.wordCount >= todayEntry.wordGoal
+                replaceEntryInMemory(todayEntry)
+                saveEntry(todayEntry)
+            }
+        }
+
+        if previous.forgivingRestDaysPerWeek != settings.forgivingRestDaysPerWeek ||
+           previous.flowStats != settings.flowStats {
+            invalidateInsightsCache()
+        }
+
+        if previous.eveningNudgeEnabled != settings.eveningNudgeEnabled ||
+           previous.eveningNudgeHour != settings.eveningNudgeHour ||
+           previous.eveningNudgeMinute != settings.eveningNudgeMinute ||
+           previous.dailyWordGoal != settings.dailyWordGoal {
+            refreshEveningNudge()
+        }
+
+        if previous.endOfDayCutoffHour != settings.endOfDayCutoffHour {
+            checkForDayRollover()
+        }
+
+        if previous.showCalendarContext != settings.showCalendarContext ||
+           previous.showPhotosContext != settings.showPhotosContext {
+            refreshContextForSelectedEntry()
+        }
     }
 
     private func loadSettings() {
@@ -1547,9 +1766,11 @@ public final class AppState {
     // MARK: - Toast Helper
 
     public func showToast(_ message: String) {
+        toastTask?.cancel()
         toastMessage = message
-        Task { @MainActor in
+        toastTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(3.0))
+            guard !Task.isCancelled, let self else { return }
             if self.toastMessage == message {
                 self.toastMessage = nil
             }

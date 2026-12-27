@@ -15,8 +15,10 @@ public final class AppLockManager {
     private var idleTimer: Timer?
     private var lastActivityDate: Date = Date()
     private var sleepObserver: NSObjectProtocol?
+    private var screenLockObserver: NSObjectProtocol?
     private var resignObserver: NSObjectProtocol?
     private var activeObserver: NSObjectProtocol?
+    private var activityMonitor: Any?
 
     public init() {}
 
@@ -65,13 +67,25 @@ public final class AppLockManager {
     }
 
     private func startObservers(settings: AppSettings) {
-        sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.willSleepNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                self?.lockImmediately()
+        // Respect AutoLockTimeout.never — only lock on sleep / screen lock when an auto-lock timeout is configured.
+        if settings.autoLockTimeout != .never {
+            sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.willSleepNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    self?.lockImmediately()
+                }
+            }
+            screenLockObserver = DistributedNotificationCenter.default().addObserver(
+                forName: Notification.Name("com.apple.screenIsLocked"),
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    self?.lockImmediately()
+                }
             }
         }
 
@@ -101,6 +115,13 @@ public final class AppLockManager {
 
         if settings.autoLockTimeout.rawValue > 1 {
             let timeout = TimeInterval(settings.autoLockTimeout.rawValue)
+            lastActivityDate = Date()
+            activityMonitor = NSEvent.addLocalMonitorForEvents(
+                matching: [.keyDown, .leftMouseDown, .rightMouseDown, .scrollWheel]
+            ) { [weak self] event in
+                self?.lastActivityDate = Date()
+                return event
+            }
             idleTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
                 Task { @MainActor in
                     guard let self, !self.isLocked else { return }
@@ -115,10 +136,16 @@ public final class AppLockManager {
     private func tearDownObservers() {
         idleTimer?.invalidate()
         idleTimer = nil
+        if let monitor = activityMonitor {
+            NSEvent.removeMonitor(monitor)
+            activityMonitor = nil
+        }
         if let s = sleepObserver { NSWorkspace.shared.notificationCenter.removeObserver(s) }
+        if let sl = screenLockObserver { DistributedNotificationCenter.default().removeObserver(sl) }
         if let r = resignObserver { NotificationCenter.default.removeObserver(r) }
         if let a = activeObserver { NotificationCenter.default.removeObserver(a) }
         sleepObserver = nil
+        screenLockObserver = nil
         resignObserver = nil
         activeObserver = nil
     }

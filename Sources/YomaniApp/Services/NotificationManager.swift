@@ -9,23 +9,31 @@ public final class NotificationManager: NSObject, UNUserNotificationCenterDelega
     nonisolated public static let markDoneActionID = "YOMANI_MARK_DONE"
     nonisolated public static let snoozeActionID = "YOMANI_SNOOZE_30"
     nonisolated public static let eveningNudgeID = "com.yomani.smartEveningNudge"
+    nonisolated public static let eveningNudgeTomorrowID = "com.yomani.smartEveningNudge.tomorrow"
 
     public var onMarkHabitDoneFromNotification: ((String) -> Void)?
     public var onOpenTodayFromNotification: (() -> Void)?
 
+    /// `UNUserNotificationCenter.current()` throws an Obj-C exception when run outside an `.app` bundle (e.g. `swift run`).
+    private var notificationCenter: UNUserNotificationCenter? {
+        guard Bundle.main.bundleURL.pathExtension == "app" else { return nil }
+        return UNUserNotificationCenter.current()
+    }
+
     public override init() {
         super.init()
-        let center = UNUserNotificationCenter.current()
-        center.delegate = self
-        registerCategories()
+        if let center = notificationCenter {
+            center.delegate = self
+            registerCategories(center: center)
+        }
     }
 
     public func requestPermission() async -> Bool {
-        let center = UNUserNotificationCenter.current()
+        guard let center = notificationCenter else { return false }
         return (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
     }
 
-    private func registerCategories() {
+    private func registerCategories(center: UNUserNotificationCenter) {
         let markDone = UNNotificationAction(
             identifier: Self.markDoneActionID,
             title: "Mark Done",
@@ -42,13 +50,14 @@ public final class NotificationManager: NSObject, UNUserNotificationCenterDelega
             intentIdentifiers: [],
             options: []
         )
-        UNUserNotificationCenter.current().setNotificationCategories([habitCategory])
+        center.setNotificationCategories([habitCategory])
     }
 
     /// Rebuilds all scheduled habit notifications cleanly whenever habits change.
+    /// Uses a single repeating trigger for `.daily` habits to stay well within macOS's 64-notification cap.
     public func syncHabitReminders(habits: [HabitDefinition]) {
+        guard let center = notificationCenter else { return }
         Task {
-            let center = UNUserNotificationCenter.current()
             let requests = await center.pendingNotificationRequests()
             let habitIDs = requests
                 .map(\.identifier)
@@ -57,9 +66,27 @@ public final class NotificationManager: NSObject, UNUserNotificationCenterDelega
 
             for habit in habits where !habit.isArchived {
                 guard let hour = habit.reminderHour, let minute = habit.reminderMinute else { continue }
+
+                let content = UNMutableNotificationContent()
+                content.title = "Yomani Habit Reminder"
+                content.body = habit.title
+                content.sound = .default
+                content.categoryIdentifier = Self.habitCategoryID
+                content.userInfo = ["habitID": habit.id, "habitTitle": habit.title]
+
+                if habit.scheduleKind == .daily {
+                    var comps = DateComponents()
+                    comps.hour = hour
+                    comps.minute = minute
+                    let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
+                    let id = "com.yomani.habit.\(habit.id).daily"
+                    try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+                    continue
+                }
+
                 let weekdays: [Int]
                 switch habit.scheduleKind {
-                case .daily: weekdays = [1, 2, 3, 4, 5, 6, 7]
+                case .daily: weekdays = []
                 case .weekdays: weekdays = [1, 2, 3, 4, 5]
                 case .weekends: weekdays = [6, 7]
                 case .customDays: weekdays = habit.customWeekdays
@@ -71,13 +98,6 @@ public final class NotificationManager: NSObject, UNUserNotificationCenterDelega
                     comps.hour = hour
                     comps.minute = minute
 
-                    let content = UNMutableNotificationContent()
-                    content.title = "Yomani Habit Reminder"
-                    content.body = habit.title
-                    content.sound = .default
-                    content.categoryIdentifier = Self.habitCategoryID
-                    content.userInfo = ["habitID": habit.id, "habitTitle": habit.title]
-
                     let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
                     let id = "com.yomani.habit.\(habit.id).wd\(weekday)"
                     try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
@@ -86,43 +106,71 @@ public final class NotificationManager: NSObject, UNUserNotificationCenterDelega
         }
     }
 
-    /// Schedules or cancels today's Smart Evening Nudge based on real-time word count progress.
-    /// Automatically suppressed once `wordCount >= wordGoal`.
+    /// Schedules or cancels today's Smart Evening Nudge based on real-time word count progress,
+    /// and keeps a fresh generic nudge queued for tomorrow so reaching today's goal never silences tomorrow.
     public func updateSmartEveningNudge(
         settings: AppSettings,
+        today: LocalDay = LocalDay.logicalToday(),
         todayWordCount: Int,
         currentGoalStreak: Int
     ) {
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [Self.eveningNudgeID])
+        guard let center = notificationCenter else { return }
+        center.removePendingNotificationRequests(withIdentifiers: [Self.eveningNudgeID, Self.eveningNudgeTomorrowID])
 
-        guard settings.eveningNudgeEnabled, todayWordCount < settings.dailyWordGoal else {
+        guard settings.eveningNudgeEnabled else {
             return
         }
 
-        let remaining = max(0, settings.dailyWordGoal - todayWordCount)
-        let content = UNMutableNotificationContent()
-        content.title = "Yomani — Finish Your Page"
-        content.sound = .default
+        let cal = Calendar.current
+        let now = Date()
 
-        if todayWordCount == 0 {
-            if currentGoalStreak > 1 {
-                content.body = "0 / \(settings.dailyWordGoal) words so far — a 5-minute Flow Sprint will keep your \(currentGoalStreak)-day streak alive."
-            } else {
-                content.body = "0 / \(settings.dailyWordGoal) words written today. Open Yomani for a quick 5-minute Flow Sprint."
+        // 1. Today's date-specific nudge (only if under goal and evening nudge time hasn't passed yet today).
+        if todayWordCount < settings.dailyWordGoal {
+            var todayComps = DateComponents()
+            todayComps.year = today.year
+            todayComps.month = today.month
+            todayComps.day = today.day
+            todayComps.hour = settings.eveningNudgeHour
+            todayComps.minute = settings.eveningNudgeMinute
+
+            if let fireDate = cal.date(from: todayComps), fireDate > now {
+                let remaining = max(0, settings.dailyWordGoal - todayWordCount)
+                let content = UNMutableNotificationContent()
+                content.title = "Yomani — Finish Your Page"
+                content.sound = .default
+
+                if todayWordCount == 0 {
+                    if currentGoalStreak > 1 {
+                        content.body = "0 / \(settings.dailyWordGoal) words so far — a 5-minute Flow Sprint will keep your \(currentGoalStreak)-day streak alive."
+                    } else {
+                        content.body = "0 / \(settings.dailyWordGoal) words written today. Open Yomani for a quick 5-minute Flow Sprint."
+                    }
+                } else {
+                    let streakTail = currentGoalStreak > 1 ? " to keep your \(currentGoalStreak)-day streak alive." : " to close today's page."
+                    content.body = "\(todayWordCount) / \(settings.dailyWordGoal) words written — just \(remaining) more\(streakTail)"
+                }
+
+                let trigger = UNCalendarNotificationTrigger(dateMatching: todayComps, repeats: false)
+                let request = UNNotificationRequest(identifier: Self.eveningNudgeID, content: content, trigger: trigger)
+                center.add(request)
             }
-        } else {
-            let streakTail = currentGoalStreak > 1 ? " to keep your \(currentGoalStreak)-day streak alive." : " to close today's page."
-            content.body = "\(todayWordCount) / \(settings.dailyWordGoal) words written — just \(remaining) more\(streakTail)"
         }
 
-        var comps = DateComponents()
-        comps.hour = settings.eveningNudgeHour
-        comps.minute = settings.eveningNudgeMinute
+        // 2. Tomorrow's fresh nudge so tomorrow is never skipped if the app isn't reopened earlier in the day.
+        let tomorrow = today.adding(days: 1, calendar: cal)
+        var tomorrowComps = DateComponents()
+        tomorrowComps.year = tomorrow.year
+        tomorrowComps.month = tomorrow.month
+        tomorrowComps.day = tomorrow.day
+        tomorrowComps.hour = settings.eveningNudgeHour
+        tomorrowComps.minute = settings.eveningNudgeMinute
 
-        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
-        let request = UNNotificationRequest(identifier: Self.eveningNudgeID, content: content, trigger: trigger)
-        center.add(request)
+        let tomorrowContent = UNMutableNotificationContent()
+        tomorrowContent.title = "Yomani — Evening Page"
+        tomorrowContent.body = "A fresh \(settings.dailyWordGoal)-word page is waiting. Open Yomani for a quick 5-minute Flow Sprint."
+        tomorrowContent.sound = .default
+        let tomorrowTrigger = UNCalendarNotificationTrigger(dateMatching: tomorrowComps, repeats: false)
+        center.add(UNNotificationRequest(identifier: Self.eveningNudgeTomorrowID, content: tomorrowContent, trigger: tomorrowTrigger))
     }
 
     // MARK: - UNUserNotificationCenterDelegate
@@ -139,7 +187,7 @@ public final class NotificationManager: NSObject, UNUserNotificationCenterDelega
         await MainActor.run {
             if actionID == Self.markDoneActionID, let habitID {
                 self.onMarkHabitDoneFromNotification?(habitID)
-            } else if actionID != Self.snoozeActionID {
+            } else if actionID == UNNotificationDefaultActionIdentifier {
                 self.onOpenTodayFromNotification?()
             }
         }
@@ -153,7 +201,7 @@ public final class NotificationManager: NSObject, UNUserNotificationCenterDelega
             snoozeContent.userInfo = ["habitID": habitID, "habitTitle": habitTitle]
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 30 * 60, repeats: false)
             let id = "com.yomani.snooze.\(habitID).\(Int(Date().timeIntervalSince1970))"
-            try? await UNUserNotificationCenter.current().add(
+            try? await center.add(
                 UNNotificationRequest(identifier: id, content: snoozeContent, trigger: trigger)
             )
         }

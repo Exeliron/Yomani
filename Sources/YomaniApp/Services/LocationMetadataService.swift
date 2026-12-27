@@ -9,6 +9,9 @@ import YomaniCore
 public final class LocationMetadataService: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var continuation: CheckedContinuation<CLLocation?, Never>?
+    private var activeRequestID: UUID?
+    private var timeoutTask: Task<Void, Never>?
+    private var awaitingAuthorization: Bool = false
 
     public override init() {
         super.init()
@@ -18,23 +21,36 @@ public final class LocationMetadataService: NSObject, CLLocationManagerDelegate 
 
     public func captureCurrentLocation() async -> EntryLocation? {
         let status = manager.authorizationStatus
-        if status == .notDetermined {
-            manager.requestWhenInUseAuthorization()
-        } else if status == .denied || status == .restricted {
+        if status == .denied || status == .restricted {
             return nil
         }
 
         let location: CLLocation? = await withCheckedContinuation { cont in
+            timeoutTask?.cancel()
             if let existing = self.continuation {
                 self.continuation = nil
                 existing.resume(returning: nil)
             }
+            let reqID = UUID()
+            self.activeRequestID = reqID
             self.continuation = cont
-            self.manager.requestLocation()
-            Task { @MainActor in
-                try? await Task.sleep(for: .seconds(6))
+
+            if status == .notDetermined {
+                self.awaitingAuthorization = true
+                self.manager.requestWhenInUseAuthorization()
+            } else {
+                self.awaitingAuthorization = false
+                self.manager.requestLocation()
+            }
+
+            let waitSeconds = status == .notDetermined ? 20 : 8
+            self.timeoutTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(waitSeconds))
+                guard !Task.isCancelled, let self, self.activeRequestID == reqID else { return }
+                self.awaitingAuthorization = false
                 if let pending = self.continuation {
                     self.continuation = nil
+                    self.activeRequestID = nil
                     pending.resume(returning: nil)
                 }
             }
@@ -137,9 +153,34 @@ public final class LocationMetadataService: NSObject, CLLocationManagerDelegate 
         return comps?.url
     }
 
+    public nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let status = manager.authorizationStatus
+        Task { @MainActor in
+            guard self.awaitingAuthorization, self.continuation != nil else { return }
+            switch status {
+            case .authorizedAlways:
+                self.awaitingAuthorization = false
+                self.manager.requestLocation()
+            case .denied, .restricted:
+                self.awaitingAuthorization = false
+                self.timeoutTask?.cancel()
+                self.activeRequestID = nil
+                if let cont = self.continuation {
+                    self.continuation = nil
+                    cont.resume(returning: nil)
+                }
+            default:
+                break
+            }
+        }
+    }
+
     public nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         let latest = locations.last
         Task { @MainActor in
+            self.awaitingAuthorization = false
+            self.timeoutTask?.cancel()
+            self.activeRequestID = nil
             if let cont = self.continuation {
                 self.continuation = nil
                 cont.resume(returning: latest)
@@ -149,6 +190,9 @@ public final class LocationMetadataService: NSObject, CLLocationManagerDelegate 
 
     public nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         Task { @MainActor in
+            if self.awaitingAuthorization { return }
+            self.timeoutTask?.cancel()
+            self.activeRequestID = nil
             if let cont = self.continuation {
                 self.continuation = nil
                 cont.resume(returning: nil)
@@ -156,51 +200,53 @@ public final class LocationMetadataService: NSObject, CLLocationManagerDelegate 
         }
     }
 
-    /// Opt-in Apple Music / Spotify Now Playing reader via AppleScript (only called if user enables music capture).
-    public func captureCurrentlyPlayingMusic() -> EntryMusic? {
-        let scripts: [(app: String, script: String)] = [
-            (
-                "Music",
-                """
-                if application "Music" is running then
-                    tell application "Music"
-                        if player state is playing then
-                            return (name of current track) & "|||" & (artist of current track)
-                        end if
-                    end tell
-                end if
-                """
-            ),
-            (
-                "Spotify",
-                """
-                if application "Spotify" is running then
-                    tell application "Spotify"
-                        if player state is playing then
-                            return (name of current track) & "|||" & (artist of current track)
-                        end if
-                    end tell
-                end if
-                """
-            )
-        ]
+    /// Opt-in Apple Music / Spotify Now Playing reader via AppleScript (runs off MainActor so Apple Events never freeze the UI).
+    public nonisolated func captureCurrentlyPlayingMusic() async -> EntryMusic? {
+        await Task.detached(priority: .userInitiated) {
+            let scripts: [(app: String, script: String)] = [
+                (
+                    "Music",
+                    """
+                    if application "Music" is running then
+                        tell application "Music"
+                            if player state is playing then
+                                return (name of current track) & "|||" & (artist of current track)
+                            end if
+                        end tell
+                    end if
+                    """
+                ),
+                (
+                    "Spotify",
+                    """
+                    if application "Spotify" is running then
+                        tell application "Spotify"
+                            if player state is playing then
+                                return (name of current track) & "|||" & (artist of current track)
+                            end if
+                        end tell
+                    end if
+                    """
+                )
+            ]
 
-        for item in scripts {
-            var errorDict: NSDictionary?
-            if let appleScript = NSAppleScript(source: item.script) {
-                let result = appleScript.executeAndReturnError(&errorDict)
-                if errorDict == nil, let raw = result.stringValue, raw.contains("|||") {
-                    let parts = raw.components(separatedBy: "|||")
-                    if parts.count == 2 {
-                        let title = parts[0].trimmingCharacters(in: .whitespacesAndNewlines)
-                        let artist = parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
-                        if !title.isEmpty {
-                            return EntryMusic(title: title, artist: artist)
+            for item in scripts {
+                var errorDict: NSDictionary?
+                if let appleScript = NSAppleScript(source: item.script) {
+                    let result = appleScript.executeAndReturnError(&errorDict)
+                    if errorDict == nil, let raw = result.stringValue, raw.contains("|||") {
+                        let parts = raw.components(separatedBy: "|||")
+                        if parts.count == 2 {
+                            let title = parts[0].trimmingCharacters(in: .whitespacesAndNewlines)
+                            let artist = parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !title.isEmpty {
+                                return EntryMusic(title: title, artist: artist)
+                            }
                         }
                     }
                 }
             }
-        }
-        return nil
+            return nil
+        }.value
     }
 }
