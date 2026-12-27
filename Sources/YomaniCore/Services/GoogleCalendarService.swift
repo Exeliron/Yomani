@@ -109,7 +109,7 @@ public actor GoogleCalendarService {
                Date().timeIntervalSince(cached.fetchedAt) < cacheTTL {
                 parsedEvents = cached.events
             } else if let text = try? await downloadICS(from: url), text.contains("BEGIN:VCALENDAR") {
-                let parsed = Self.parseICS(text)
+                let parsed = Self.parseICS(text, defaultTimeZone: calendar.timeZone)
                 cache[feed.id] = CachedFeed(fetchedAt: Date(), events: parsed)
                 parsedEvents = parsed
             } else if let stale = cache[feed.id] {
@@ -143,7 +143,7 @@ public actor GoogleCalendarService {
         colorHex: String = "#4285F4",
         calendar: Calendar = .current
     ) -> [GoogleCalendarEvent] {
-        let parsed = parseICS(icsText)
+        let parsed = parseICS(icsText, defaultTimeZone: calendar.timeZone)
         return matchingEvents(
             from: parsed,
             on: day,
@@ -234,7 +234,7 @@ public actor GoogleCalendarService {
         return result
     }
 
-    private static func parseICS(_ text: String) -> [ParsedVEvent] {
+    private static func parseICS(_ text: String, defaultTimeZone: TimeZone = .current) -> [ParsedVEvent] {
         let lines = unfoldLines(text)
         var events: [ParsedVEvent] = []
 
@@ -310,7 +310,7 @@ public actor GoogleCalendarService {
             case "UID":
                 uid = valuePart
             case "RECURRENCE-ID":
-                let (d, _) = parseICSDate(valuePart, params: Array(params))
+                let (d, _) = parseICSDate(valuePart, params: Array(params), defaultTimeZone: defaultTimeZone)
                 recurrenceID = d
             case "SUMMARY":
                 summary = unescapeICS(valuePart)
@@ -322,15 +322,15 @@ public actor GoogleCalendarService {
             case "RRULE":
                 rrule = valuePart
             case "DTSTART":
-                let (parsedDate, allDay) = parseICSDate(valuePart, params: Array(params))
+                let (parsedDate, allDay) = parseICSDate(valuePart, params: Array(params), defaultTimeZone: defaultTimeZone)
                 startDate = parsedDate
                 isAllDay = allDay
             case "DTEND":
-                let (parsedDate, _) = parseICSDate(valuePart, params: Array(params))
+                let (parsedDate, _) = parseICSDate(valuePart, params: Array(params), defaultTimeZone: defaultTimeZone)
                 endDate = parsedDate
             case "EXDATE":
                 for token in valuePart.split(separator: ",") {
-                    let (d, _) = parseICSDate(String(token), params: Array(params))
+                    let (d, _) = parseICSDate(String(token), params: Array(params), defaultTimeZone: defaultTimeZone)
                     if let d {
                         exdates.append(d)
                     }
@@ -342,11 +342,11 @@ public actor GoogleCalendarService {
         return events
     }
 
-    private static func parseICSDate(_ value: String, params: [String]) -> (Date?, Bool) {
+    private static func parseICSDate(_ value: String, params: [String], defaultTimeZone: TimeZone = .current) -> (Date?, Bool) {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         let isDateOnly = params.contains { $0.uppercased() == "VALUE=DATE" } || trimmed.count == 8
 
-        var tz: TimeZone = .current
+        var tz: TimeZone = defaultTimeZone
         for param in params {
             if param.uppercased().hasPrefix("TZID=") {
                 let tzName = String(param.dropFirst(5)).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
@@ -359,7 +359,7 @@ public actor GoogleCalendarService {
         if isDateOnly {
             let f = DateFormatter()
             f.locale = Locale(identifier: "en_US_POSIX")
-            f.timeZone = .current
+            f.timeZone = defaultTimeZone
             f.dateFormat = "yyyyMMdd"
             return (f.date(from: String(trimmed.prefix(8))), true)
         }
@@ -415,7 +415,7 @@ public actor GoogleCalendarService {
         let interval = max(1, Int(rules["INTERVAL"] ?? "1") ?? 1)
 
         if let untilRaw = rules["UNTIL"] {
-            let (untilDate, _) = parseICSDate(untilRaw, params: [])
+            let (untilDate, _) = parseICSDate(untilRaw, params: [], defaultTimeZone: calendar.timeZone)
             if let untilDate, targetDay > LocalDay(date: untilDate, calendar: calendar) {
                 return nil
             }
